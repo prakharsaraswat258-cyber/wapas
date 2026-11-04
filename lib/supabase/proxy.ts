@@ -1,7 +1,9 @@
 // From the official Supabase Next.js example (examples/auth/nextjs/lib/supabase/proxy.ts).
-// Change: no redirect to /login. Wapas has no sign-up wall; pages that need a user
+// Changes: no redirect to /login, and banned users are signed out (below).
+// No redirect to /login: Wapas has no sign-up wall; pages that need a user
 // check supabase.auth.getClaims() themselves (phase 03).
 import { createServerClient } from '@supabase/ssr'
+import type { Database } from '@/lib/database.types'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function updateSession(request: NextRequest) {
@@ -11,7 +13,7 @@ export async function updateSession(request: NextRequest) {
 
   // With Fluid compute, don't put this client in a global environment
   // variable. Always create a new one on each request.
-  const supabase = createServerClient(
+  const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
@@ -41,7 +43,31 @@ export async function updateSession(request: NextRequest) {
 
   // IMPORTANT: If you remove getClaims() and you use server-side rendering
   // with the Supabase client, your users may be randomly logged out.
-  await supabase.auth.getClaims()
+  const { data } = await supabase.auth.getClaims()
+
+  // Wapas change: a banned user is signed out on their next request (rule A4).
+  // status lives in profiles (not user_metadata, which users can edit). One
+  // small indexed read per signed-in request; anon requests skip it.
+  const userId = data?.claims?.sub
+  if (userId) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('status')
+      .eq('id', userId)
+      .maybeSingle()
+    if (profile?.status === 'banned') {
+      await supabase.auth.signOut()
+      // Already heading to /banned: sign out there too, without redirecting.
+      if (request.nextUrl.pathname === '/banned') return supabaseResponse
+      const url = request.nextUrl.clone()
+      url.pathname = '/banned'
+      url.search = ''
+      const banned = NextResponse.redirect(url)
+      // Carry the cleared session cookies (step 2 below).
+      supabaseResponse.cookies.getAll().forEach((cookie) => banned.cookies.set(cookie))
+      return banned
+    }
+  }
 
   // IMPORTANT: You *must* return the supabaseResponse object as it is. If you're
   // creating a new response object with NextResponse.next() make sure to:

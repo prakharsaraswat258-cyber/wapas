@@ -276,19 +276,37 @@ export type Database = {
       }
       profiles: {
         Row: {
+          age_ok_at: string | null
           created_at: string
+          email_on: boolean
           first_name: string | null
           id: string
+          on_returners_list: boolean
+          points: number
+          push_on: boolean
+          status: string
         }
         Insert: {
+          age_ok_at?: string | null
           created_at?: string
+          email_on?: boolean
           first_name?: string | null
           id: string
+          on_returners_list?: boolean
+          points?: number
+          push_on?: boolean
+          status?: string
         }
         Update: {
+          age_ok_at?: string | null
           created_at?: string
+          email_on?: boolean
           first_name?: string | null
           id?: string
+          on_returners_list?: boolean
+          points?: number
+          push_on?: boolean
+          status?: string
         }
         Relationships: []
       }

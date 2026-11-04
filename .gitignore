@@ -42,3 +42,7 @@ Thumbs.db
 
 # Raw survey data
 *.csv.zip
+
+# Google OAuth client downloads (contain the client secret; the values belong in Supabase only)
+g_auth.json
+client_secret*.json
