@@ -1,0 +1,55 @@
+// Time-based rules in one pure module. Every function takes "now" so tests can
+// fast-forward. The database trigger on found_posts uses the same closes_at rule.
+
+export const OPEN_STATUSES = ["with_finder", "at_desk", "left_in_place"] as const;
+export type OpenStatus = (typeof OPEN_STATUSES)[number];
+
+export const FOUND_POST_STATUSES = [
+  ...OPEN_STATUSES,
+  "claimed",
+  "returned",
+  "returned_unconfirmed",
+  "unclaimed_closed",
+  "hidden",
+] as const;
+export type FoundPostStatus = (typeof FOUND_POST_STATUSES)[number];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Found posts stay open this many days (left_in_place: fewer, the item may move). */
+export const OPEN_DAYS = 60;
+export const LEFT_IN_PLACE_OPEN_DAYS = 3;
+
+/** The home feed shows posts created in the last 7 days. */
+export const RECENT_FEED_DAYS = 7;
+
+export function isOpenStatus(status: string): status is OpenStatus {
+  return (OPEN_STATUSES as readonly string[]).includes(status);
+}
+
+/** Default closes_at: created_at + 60 days, or + 3 days when left where found. */
+export function closesAtFor(createdAt: Date, status: string): Date {
+  const days = status === "left_in_place" ? LEFT_IN_PLACE_OPEN_DAYS : OPEN_DAYS;
+  return new Date(createdAt.getTime() + days * DAY_MS);
+}
+
+/** Open = an open status and now < closes_at. */
+export function isOpen(post: { status: string; closes_at: string | Date }, now: Date): boolean {
+  return isOpenStatus(post.status) && now.getTime() < new Date(post.closes_at).getTime();
+}
+
+/** The earliest created_at that still belongs in the recent feed. */
+export function recentFeedSince(now: Date): Date {
+  return new Date(now.getTime() - RECENT_FEED_DAYS * DAY_MS);
+}
+
+/** In the home feed = open and created in the last 7 days. */
+export function isInRecentFeed(
+  post: { status: string; closes_at: string | Date; created_at: string | Date },
+  now: Date,
+): boolean {
+  return (
+    isOpen(post, now) &&
+    new Date(post.created_at).getTime() >= recentFeedSince(now).getTime()
+  );
+}

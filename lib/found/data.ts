@@ -1,0 +1,106 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { OPEN_STATUSES, recentFeedSince } from "@/lib/rules/time";
+import type { Database } from "@/lib/database.types";
+
+// Public reads for signed-out visitors. Found posts come only from the
+// public_found_posts view (anon has no select on found_posts).
+
+type Tables = Database["public"]["Tables"];
+export type Block = Pick<Tables["blocks"]["Row"], "id" | "slug" | "name" | "area" | "neighbour_slugs" | "sort_order">;
+export type Category = Pick<Tables["categories"]["Row"], "id" | "slug" | "name" | "icon" | "sort_order">;
+export type Desk = Pick<
+  Tables["desks"]["Row"],
+  "id" | "block_id" | "name" | "where_in_block" | "hours" | "kind" | "last_checked_on"
+>;
+
+export type PublicPost = {
+  short_id: string;
+  category_id: string;
+  block_id: string;
+  room_spot: string | null;
+  found_at: string;
+  created_at: string;
+  status: string;
+  desk_id: string | null;
+  id_initial: string | null;
+  closes_at: string;
+  photo_path: string | null;
+  thumb_path: string | null;
+};
+
+const POST_COLUMNS =
+  "short_id, category_id, block_id, room_spot, found_at, created_at, status, desk_id, id_initial, closes_at, photo_path, thumb_path";
+
+export const PHOTO_BUCKET = "found-photos";
+
+/** Public URL of a photo in the found-photos bucket. */
+export function photoUrl(path: string): string {
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${PHOTO_BUCKET}/${path
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/")}`;
+}
+
+/** Blocks, categories and listed desks (RLS hides inactive ones and desks without permission). */
+export async function getReferenceData() {
+  const supabase = await createClient();
+  const [blocks, categories, desks] = await Promise.all([
+    supabase.from("blocks").select("id, slug, name, area, neighbour_slugs, sort_order").order("sort_order"),
+    supabase.from("categories").select("id, slug, name, icon, sort_order").order("sort_order"),
+    supabase
+      .from("desks")
+      .select("id, block_id, name, where_in_block, hours, kind, last_checked_on")
+      .order("name"),
+  ]);
+  if (blocks.error) throw blocks.error;
+  if (categories.error) throw categories.error;
+  if (desks.error) throw desks.error;
+  return { blocks: blocks.data as Block[], categories: categories.data as Category[], desks: desks.data as Desk[] };
+}
+
+/** Recent feed: open posts created in the last 7 days, newest first. */
+export async function getRecentFeed(now: Date, filters: { blockId?: string; categoryId?: string }) {
+  const supabase = await createClient();
+  let query = supabase
+    .from("public_found_posts")
+    .select(POST_COLUMNS)
+    .in("status", [...OPEN_STATUSES])
+    .gt("closes_at", now.toISOString())
+    .gte("created_at", recentFeedSince(now).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(60);
+  if (filters.blockId) query = query.eq("block_id", filters.blockId);
+  if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data as PublicPost[];
+}
+
+/** Every open post in a block (any age), newest first. */
+export async function getOpenPostsInBlock(now: Date, blockId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("public_found_posts")
+    .select(POST_COLUMNS)
+    .eq("block_id", blockId)
+    .in("status", [...OPEN_STATUSES])
+    .gt("closes_at", now.toISOString())
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  return data as PublicPost[];
+}
+
+/** One post by short id. Hidden posts never come back (the view excludes them). */
+export async function getPost(shortId: string) {
+  if (!/^[a-z0-9]{8}$/.test(shortId)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("public_found_posts")
+    .select(POST_COLUMNS)
+    .eq("short_id", shortId)
+    .maybeSingle();
+  if (error) throw error;
+  return data as PublicPost | null;
+}

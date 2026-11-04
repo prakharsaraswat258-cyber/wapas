@@ -1,18 +1,137 @@
 import Link from "next/link";
+import { BlockDesks } from "@/components/found/BlockDesks";
+import { BlockTag } from "@/components/found/BlockTag";
+import { ChipRow } from "@/components/found/ChipRow";
+import { DeskCard } from "@/components/found/DeskCard";
+import { FoundCard } from "@/components/found/FoundCard";
+import { PostItLink } from "@/components/found/PostItLink";
+import { getRecentFeed, getReferenceData } from "@/lib/found/data";
 
-export default function Home() {
+function param(value: string | string[] | undefined) {
+  return typeof value === "string" ? value : undefined;
+}
+
+function feedHref(filters: { block?: string; category?: string }) {
+  const params = new URLSearchParams();
+  if (filters.block) params.set("block", filters.block);
+  if (filters.category) params.set("category", filters.category);
+  const query = params.toString();
+  return query ? `/?${query}` : "/";
+}
+
+export default async function Home({ searchParams }: PageProps<"/">) {
+  const params = await searchParams;
+  const now = new Date();
+
+  const { blocks, categories, desks } = await getReferenceData();
+  const block = blocks.find((b) => b.slug === param(params.block));
+  const category = categories.find((c) => c.slug === param(params.category));
+  const posts = await getRecentFeed(now, { blockId: block?.id, categoryId: category?.id });
+
+  const blockById = new Map(blocks.map((b) => [b.id, b]));
+  const categoryById = new Map(categories.map((c) => [c.id, c]));
+  const deskById = new Map(desks.map((d) => [d.id, d]));
+
+  const blockChips = [
+    { label: "All blocks", href: feedHref({ category: category?.slug }), selected: !block },
+    ...blocks.map((b) => ({
+      label: b.name,
+      href: feedHref({ block: b.slug, category: category?.slug }),
+      selected: b.id === block?.id,
+    })),
+  ];
+  const categoryChips = [
+    { label: "Everything", href: feedHref({ block: block?.slug }), selected: !category },
+    ...categories.map((c) => ({
+      label: c.name,
+      href: feedHref({ block: block?.slug, category: c.slug }),
+      selected: c.id === category?.id,
+    })),
+  ];
+
+  // Promise 5: the return count appears only once owner-confirmed returns exist
+  // (the returns table arrives in phase 07). Until then there is no line at all.
+
+  // "Something else" reads badly as "No something else", so it gets its own words.
+  const emptyWhat = !category ? "found items" : category.slug === "other" ? "other items" : category.name.toLowerCase();
+
+  const visible = posts.filter((p) => blockById.has(p.block_id) && categoryById.has(p.category_id));
+
   return (
-    <section className="px-side pt-8 pb-12">
-      <h1 className="font-display text-h1 font-bold text-ink">
-        Found items will show here
-      </h1>
-      <p className="mt-2 text-stone">Found something? Post it in a minute.</p>
-      <Link
-        href="/found/new"
-        className="mt-6 inline-flex min-h-11 items-center rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal"
-      >
-        Post a found item
-      </Link>
+    <section className="px-side pt-4 pb-10">
+      <p className="text-stone">Found something on campus? Post it in a minute. Lost something? Look here first.</p>
+
+      <div className="mt-4 flex flex-col gap-2">
+        <ChipRow label="Filter by block" chips={blockChips} />
+        <ChipRow label="Filter by category" chips={categoryChips} />
+      </div>
+
+      {visible.length > 0 ? (
+        <>
+          <h1 className="sr-only">
+            {category ? category.name : "Found items"}
+            {block ? ` in ${block.name}` : ""}, last 7 days
+          </h1>
+          <ul aria-label="Found items" className="mt-4 flex flex-col gap-4">
+            {visible.map((post, i) => (
+              <li key={post.short_id}>
+                <FoundCard
+                  post={post}
+                  block={blockById.get(post.block_id)!}
+                  category={categoryById.get(post.category_id)!}
+                  desk={post.desk_id ? (deskById.get(post.desk_id) ?? null) : null}
+                  now={now}
+                  priority={i < 2}
+                />
+              </li>
+            ))}
+          </ul>
+          {block && (
+            <p className="mt-4 text-small text-stone">
+              Older posts and desks for {block.name} are on{" "}
+              <Link href={`/desks/${block.slug}`} className="text-teal underline underline-offset-4">
+                its desk page
+              </Link>
+              .
+            </p>
+          )}
+        </>
+      ) : (
+        <div className="mt-6 flex flex-col gap-4">
+          <h1 className="font-display text-h2 font-bold text-ink">
+            {block || category
+              ? `No ${emptyWhat}${block ? ` in ${block.name}` : ""} in the last 7 days.`
+              : "Nothing posted in the last 7 days."}
+          </h1>
+          {block ? (
+            <>
+              <p className="text-stone">Lost something here? Lost items often end up at a desk.</p>
+              <BlockDesks block={block} blocks={blocks} desks={desks} />
+            </>
+          ) : (
+            <>
+              <p className="text-stone">Lost something? Lost items often end up at a desk:</p>
+              {/* Grouped by active block, so each desk says where it is. */}
+              {blocks.map((b) => {
+                const blockDesks = desks.filter((d) => d.block_id === b.id);
+                if (blockDesks.length === 0) return null;
+                return (
+                  <div key={b.id} className="flex flex-col gap-3">
+                    <h2>
+                      <BlockTag name={b.name} />
+                    </h2>
+                    {blockDesks.map((desk) => (
+                      <DeskCard key={desk.id} desk={desk} />
+                    ))}
+                  </div>
+                );
+              })}
+              {!desks.some((d) => blockById.has(d.block_id)) && <p className="text-stone">No listed desks yet.</p>}
+            </>
+          )}
+          <PostItLink />
+        </div>
+      )}
     </section>
   );
 }

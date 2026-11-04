@@ -1,0 +1,52 @@
+// Pure text for found posts: status lines, page state and share text.
+import { formatShortDate, timeAgo } from "@/lib/format/time";
+import { isOpen } from "@/lib/rules/time";
+
+export const ID_CARD_SLUG = "id-card";
+
+type PostLike = { status: string; closes_at: string; found_at: string; id_initial: string | null };
+type Named = { name: string };
+
+/** One line under a card or photo: where the item is now. */
+export function statusLine(post: { status: string }, block: Named, desk: Named | null): string {
+  switch (post.status) {
+    case "at_desk":
+      return desk ? `At ${desk.name}` : `At a desk in ${block.name}`;
+    case "left_in_place":
+      return "Left where found";
+    default:
+      return "With the finder";
+  }
+}
+
+/** What the item page shows, from the status table in the phase plan. */
+export type PageState = "open" | "claimed" | "returned" | "closed";
+
+export function pageState(post: PostLike, now: Date): PageState {
+  if (isOpen(post, now)) return "open";
+  if (post.status === "claimed") return "claimed";
+  if (post.status === "returned") return "returned";
+  // returned_unconfirmed, unclaimed_closed, or an open status past closes_at.
+  return "closed";
+}
+
+export function shareTitle(category: Named, block: Named): string {
+  return `${category.name} found in ${block.name}`;
+}
+
+/** "Found 2 hours ago" within a day, otherwise "Found on 3 Nov". */
+function foundWhen(foundAt: string, now: Date): string {
+  const diff = now.getTime() - new Date(foundAt).getTime();
+  return diff < 24 * 60 * 60 * 1000 ? timeAgo(foundAt, now) : `on ${formatShortDate(foundAt)}`;
+}
+
+export function shareDescription(post: PostLike, categorySlug: string, now: Date): string {
+  const parts = [`Found ${foundWhen(post.found_at, now)}.`];
+  if (categorySlug === ID_CARD_SLUG && post.id_initial) parts.push(`Name starts with ${post.id_initial}.`);
+  parts.push("Is it yours? Check on Wapas.");
+  return parts.join(" ");
+}
+
+export function whatsappShareUrl(title: string, url: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`;
+}

@@ -4,5 +4,5 @@ import { ComingSoon } from "@/components/shell/ComingSoon";
 export const metadata: Metadata = { title: "Terms · Wapas" };
 
 export default function Page() {
-  return <ComingSoon title="Terms" />;
+  return <ComingSoon message="Coming before launch." title="Terms" />;
 }

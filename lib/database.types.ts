@@ -69,9 +69,248 @@ export type Database = {
         }
         Relationships: []
       }
+      blocks: {
+        Row: {
+          active: boolean
+          area: string
+          id: string
+          is_sample: boolean
+          name: string
+          neighbour_slugs: string[]
+          slug: string
+          sort_order: number
+        }
+        Insert: {
+          active?: boolean
+          area: string
+          id?: string
+          is_sample?: boolean
+          name: string
+          neighbour_slugs?: string[]
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          area?: string
+          id?: string
+          is_sample?: boolean
+          name?: string
+          neighbour_slugs?: string[]
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      categories: {
+        Row: {
+          icon: string
+          id: string
+          is_valuable: boolean
+          name: string
+          question_suggestions: string[]
+          slug: string
+          sort_order: number
+        }
+        Insert: {
+          icon: string
+          id?: string
+          is_valuable?: boolean
+          name: string
+          question_suggestions?: string[]
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          icon?: string
+          id?: string
+          is_valuable?: boolean
+          name?: string
+          question_suggestions?: string[]
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      desks: {
+        Row: {
+          active: boolean
+          block_id: string
+          hours: string
+          id: string
+          is_sample: boolean
+          kind: string
+          last_checked_on: string | null
+          name: string
+          permission_noted_on: string | null
+          where_in_block: string
+        }
+        Insert: {
+          active?: boolean
+          block_id: string
+          hours: string
+          id?: string
+          is_sample?: boolean
+          kind: string
+          last_checked_on?: string | null
+          name: string
+          permission_noted_on?: string | null
+          where_in_block: string
+        }
+        Update: {
+          active?: boolean
+          block_id?: string
+          hours?: string
+          id?: string
+          is_sample?: boolean
+          kind?: string
+          last_checked_on?: string | null
+          name?: string
+          permission_noted_on?: string | null
+          where_in_block?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "desks_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: false
+            referencedRelation: "blocks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      found_posts: {
+        Row: {
+          block_id: string
+          category_id: string
+          closes_at: string
+          created_at: string
+          desk_id: string | null
+          finder_id: string | null
+          found_at: string
+          id: string
+          id_initial: string | null
+          is_sample: boolean
+          last_nudged_at: string | null
+          photo_is_private: boolean
+          photo_path: string | null
+          room_spot: string | null
+          seconds_to_post: number | null
+          seeded_by_founder: boolean
+          short_id: string
+          status: string
+          thumb_path: string | null
+        }
+        Insert: {
+          block_id: string
+          category_id: string
+          closes_at: string
+          created_at?: string
+          desk_id?: string | null
+          finder_id?: string | null
+          found_at: string
+          id?: string
+          id_initial?: string | null
+          is_sample?: boolean
+          last_nudged_at?: string | null
+          photo_is_private?: boolean
+          photo_path?: string | null
+          room_spot?: string | null
+          seconds_to_post?: number | null
+          seeded_by_founder?: boolean
+          short_id?: string
+          status?: string
+          thumb_path?: string | null
+        }
+        Update: {
+          block_id?: string
+          category_id?: string
+          closes_at?: string
+          created_at?: string
+          desk_id?: string | null
+          finder_id?: string | null
+          found_at?: string
+          id?: string
+          id_initial?: string | null
+          is_sample?: boolean
+          last_nudged_at?: string | null
+          photo_is_private?: boolean
+          photo_path?: string | null
+          room_spot?: string | null
+          seconds_to_post?: number | null
+          seeded_by_founder?: boolean
+          short_id?: string
+          status?: string
+          thumb_path?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "found_posts_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: false
+            referencedRelation: "blocks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "found_posts_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "found_posts_desk_id_fkey"
+            columns: ["desk_id"]
+            isOneToOne: false
+            referencedRelation: "desks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "found_posts_finder_id_fkey"
+            columns: ["finder_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          first_name: string | null
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          first_name?: string | null
+          id: string
+        }
+        Update: {
+          created_at?: string
+          first_name?: string | null
+          id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
-      [_ in never]: never
+      public_found_posts: {
+        Row: {
+          block_id: string | null
+          category_id: string | null
+          closes_at: string | null
+          created_at: string | null
+          desk_id: string | null
+          found_at: string | null
+          id_initial: string | null
+          photo_path: string | null
+          room_spot: string | null
+          short_id: string | null
+          status: string | null
+          thumb_path: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       [_ in never]: never

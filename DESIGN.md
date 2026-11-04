@@ -68,4 +68,10 @@ Concept: a luggage tag whose string hole is a curved back-arrow, in teal, next t
 
 ## Chosen direction
 
-_(Filled in after `design-shotgun`.)_
+**Feed and item page: Direction A, "photo cards"** (picked by the founder, 4 Nov 2026, phase 02). gstack's `design-shotgun` wasn't installed, so two directions were built with `frontend-design` and compared as screenshots at 390 × 844 (A: photo cards; B: compact shelf rows, not chosen).
+
+- **The tag is the one bold element.** The block label is a lime luggage tag: pointed left edge, a small ink "string hole", ink text in Bricolage 700. Everything around it stays quiet (white cards, `line` borders, teal status line).
+- **Feed:** one card per row, full-width 4:3 thumbnail with the tag pinned top-left and tilted -3°, then category (Bricolage 22), time ago right-aligned in stone, and the status line in teal with an outline icon (hand = with the finder, shield = at a desk, pin = left where found).
+- **Item page:** full photo runs edge to edge (no side padding) with the larger tag on its bottom-left edge; then the category as the page title, block + spot and "Found 2 hours ago" with icons, and a "Where it is now" section (desk card for items at a desk).
+- **ID cards:** grey 4:3 panel with an icon and "Photo hidden to protect the owner", tag shown above the title instead of on a photo.
+- **One lime action per screen:** the bottom bar's centre button. In-page actions (Post a found item, Share on WhatsApp) use the secondary white/teal button.

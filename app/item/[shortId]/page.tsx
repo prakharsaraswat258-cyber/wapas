@@ -1,0 +1,208 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { Clock, EyeOff, MapPin, Share2 } from "lucide-react";
+import { BlockTag } from "@/components/found/BlockTag";
+import { CategoryIcon } from "@/components/found/CategoryIcon";
+import { DeskCard } from "@/components/found/DeskCard";
+import { PostPhoto } from "@/components/found/PostPhoto";
+import { timeAgo } from "@/lib/format/time";
+import { getPost, getReferenceData, photoUrl } from "@/lib/found/data";
+import {
+  ID_CARD_SLUG,
+  pageState,
+  shareDescription,
+  shareTitle,
+  whatsappShareUrl,
+} from "@/lib/found/present";
+import { siteUrl } from "@/lib/site";
+
+// One fetch per request, shared by generateMetadata and the page.
+const loadItem = cache(async (shortId: string) => {
+  const post = await getPost(shortId);
+  if (!post) return null;
+  const { blocks, categories, desks } = await getReferenceData();
+  const block = blocks.find((b) => b.id === post.block_id);
+  const category = categories.find((c) => c.id === post.category_id);
+  if (!block || !category) return null;
+  // Null when the desk is inactive or lacks permission (RLS hides it).
+  const desk = post.desk_id ? (desks.find((d) => d.id === post.desk_id) ?? null) : null;
+  return { post, block, category, desk };
+});
+
+const closedText = {
+  claimed: "Someone has claimed this. If it's yours, check your inbox.",
+  returned: "Returned to its owner.",
+  closed: "This post is closed.",
+} as const;
+
+export async function generateMetadata({ params }: PageProps<"/item/[shortId]">): Promise<Metadata> {
+  const { shortId } = await params;
+  const item = await loadItem(shortId);
+  if (!item) return { title: "Not found · Wapas" };
+
+  const { post, block, category } = item;
+  const now = new Date();
+  const state = pageState(post, now);
+  const title = shareTitle(category, block);
+  const description = state === "open" ? shareDescription(post, category.slug, now) : closedText[state];
+  const url = `${await siteUrl()}/item/${post.short_id}`;
+  // ID cards never get a preview image (rule PO2); closed posts show no photo either.
+  const image = state === "open" && category.slug !== ID_CARD_SLUG && post.thumb_path ? photoUrl(post.thumb_path) : null;
+
+  return {
+    title: `${title} · Wapas`,
+    description,
+    openGraph: {
+      type: "website",
+      siteName: "Wapas",
+      title,
+      description,
+      url,
+      ...(image ? { images: [{ url: image, width: 480, height: 360, alt: title }] } : {}),
+    },
+    twitter: { card: image ? "summary_large_image" : "summary", title, description },
+  };
+}
+
+export default async function ItemPage({ params }: PageProps<"/item/[shortId]">) {
+  const { shortId } = await params;
+  const item = await loadItem(shortId);
+  if (!item) notFound();
+
+  const { post, block, category, desk } = item;
+  const now = new Date();
+  const state = pageState(post, now);
+  const isIdCard = category.slug === ID_CARD_SLUG;
+  const title = isIdCard ? "ID card" : category.name;
+  const deskPage = `/desks/${block.slug}`;
+
+  if (state !== "open") {
+    return (
+      <section className="px-side pt-8 pb-10">
+        <div className="flex items-center gap-3">
+          <span className="flex size-12 items-center justify-center rounded-card bg-white text-stone">
+            <CategoryIcon icon={category.icon} className="size-7" />
+          </span>
+          <div>
+            <h1 className="font-display text-h2 font-bold text-ink">{title}</h1>
+            <BlockTag name={block.name} size="sm" />
+          </div>
+        </div>
+        <p className="mt-6 text-h3 text-ink">{closedText[state]}</p>
+        <div className="mt-6 flex flex-col gap-3">
+          {state === "closed" && (
+            <Link href={deskPage} className="text-teal underline underline-offset-4">
+              Desks in {block.name}
+            </Link>
+          )}
+          <Link href="/" className="text-teal underline underline-offset-4">
+            See what else has been found
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  const shareUrl = whatsappShareUrl(shareTitle(category, block), `${await siteUrl()}/item/${post.short_id}`);
+  const photo = !isIdCard && post.photo_path ? photoUrl(post.photo_path) : null;
+  const alt = `${category.name} found in ${block.name}`;
+
+  return (
+    <article className="pb-10">
+      {isIdCard ? (
+        <div className="flex aspect-[4/3] flex-col items-center justify-center gap-2 bg-line text-stone">
+          <EyeOff className="size-10" strokeWidth={1.75} aria-hidden="true" />
+          <p className="text-small">Photo hidden to protect the owner</p>
+        </div>
+      ) : (
+        <PostPhoto
+          src={photo}
+          alt={alt}
+          icon={category.icon}
+          sizes="(max-width: 480px) 100vw, 480px"
+          priority
+        >
+          <BlockTag name={block.name} size="lg" className="absolute bottom-4 left-0" />
+        </PostPhoto>
+      )}
+
+      <div className="px-side pt-5">
+        {isIdCard && <BlockTag name={block.name} className="mb-3" />}
+        <h1 className="font-display text-h1 font-bold text-ink">{title}</h1>
+        <ul className="mt-2 flex flex-col gap-1 text-ink">
+          <li className="flex gap-2">
+            <MapPin className="mt-0.5 size-5 shrink-0 text-teal" strokeWidth={1.75} aria-hidden="true" />
+            <span>
+              {block.name}
+              {post.room_spot ? `, ${post.room_spot}` : ""}
+            </span>
+          </li>
+          <li className="flex gap-2">
+            <Clock className="mt-0.5 size-5 shrink-0 text-teal" strokeWidth={1.75} aria-hidden="true" />
+            <span>Found {timeAgo(post.found_at, now)}</span>
+          </li>
+          {isIdCard && post.id_initial && <li className="pl-7">Name starts with {post.id_initial}</li>}
+        </ul>
+
+        <section aria-labelledby="where-now" className="mt-6">
+          <h2 id="where-now" className="font-display text-h3 font-bold text-ink">
+            Where it is now
+          </h2>
+          {post.status === "at_desk" && desk && (
+            <div className="mt-2 flex flex-col gap-3">
+              <p className="text-ink">At {desk.name}. Bring your ID.</p>
+              <DeskCard desk={desk} />
+              <Link href={deskPage} className="text-teal underline underline-offset-4">
+                All desks in {block.name}
+              </Link>
+            </div>
+          )}
+          {post.status === "at_desk" && !desk && (
+            <div className="mt-2 flex flex-col gap-3">
+              <p className="text-ink">At a desk in {block.name}.</p>
+              <Link href={deskPage} className="text-teal underline underline-offset-4">
+                See the desks in {block.name}
+              </Link>
+            </div>
+          )}
+          {post.status === "left_in_place" && (
+            <p className="mt-2 text-ink">
+              Left where found: {block.name}
+              {post.room_spot ? `, ${post.room_spot}` : ""}. It may have moved.
+            </p>
+          )}
+          {post.status === "with_finder" && (
+            <div className="mt-2 flex flex-col gap-3">
+              <p className="text-ink">With the finder.</p>
+              {/* Claims arrive in phase 05. No fake claim flow until then. */}
+              <button
+                type="button"
+                disabled
+                className="flex min-h-12 w-full cursor-not-allowed flex-col items-center justify-center rounded-pill border-[1.5px] border-line bg-white py-1.5 text-stone"
+              >
+                <span className="font-bold">This is mine</span>
+                <span className="text-[13px] leading-4">Claiming opens soon</span>
+              </button>
+            </div>
+          )}
+        </section>
+
+        <a
+          href={shareUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal"
+        >
+          <Share2 className="size-5" strokeWidth={1.75} aria-hidden="true" />
+          Share on WhatsApp
+        </a>
+
+        <p className="mt-6 text-small text-alert">
+          Wapas is for lost items. If something was stolen, report it to campus security or the police.
+        </p>
+      </div>
+    </article>
+  );
+}
