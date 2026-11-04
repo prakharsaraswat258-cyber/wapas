@@ -1,0 +1,71 @@
+# Wapas design system (V1)
+
+Built from the brand board in `docs/brand-dna.md` (section 06). Personality: **quick, warm, practical. Not corporate, not cute.** Phone first. Light theme only in V1.
+
+> The full visual direction (exact screen layouts) is still open. Phase 2 runs `design-shotgun` on the feed and item page, and phase 4 on the post form. When a direction is picked, record it at the bottom of this file under "Chosen direction" and keep the tokens below unless the founder changes them.
+
+## Colour tokens
+
+| Token | Hex | Use |
+|---|---|---|
+| `teal` | `#0F5E54` | Brand colour. Header, links, primary text accents, poster background |
+| `lime` | `#C8F04A` | The "tag". Main action button (＋ I found something, Post), block labels on cards. **Fill only, never text on paper** |
+| `ink` | `#13201D` | Body text; text on lime |
+| `paper` | `#F7F6F1` | Page background |
+| `stone` | `#5B6B67` | Secondary text, timestamps, hints |
+| `white` | `#FFFFFF` | Cards, sheets, inputs |
+| `alert` | `#B3261E` | Errors, report actions, "theft? go to security" note |
+| `line` | `#E3E1D9` | Borders and dividers |
+
+Checked contrast (WCAG): ink on paper 15.5 · teal on paper 7.1 · stone on paper 5.2 · ink on lime 12.8 · white on teal 7.6 · **lime on paper 1.2 (fails, so lime is never text)**.
+
+Define these once as theme tokens in the global CSS and use only the tokens. No other colours without updating this file.
+
+**Never use:** orange or yellow (LPU's colours), navy, indigo or violet (every rival uses them), gradients, the LPU logo or crest.
+
+## Type
+
+| Role | Font | Weight | Size (phone) |
+|---|---|---|---|
+| Display / headings | Bricolage Grotesque | 700 | 28 / 22 / 18 px |
+| Body, labels, buttons | Atkinson Hyperlegible | 400 / 700 | 16 px body, 14 px small, never below 13 px |
+| Numbers that matter ("41 seconds", return count) | Bricolage Grotesque | 700 | 32 px+ |
+
+Load both from Google Fonts with the framework's font loader (self-hosted at build, no runtime request). Lowercase wordmark: "wapas".
+
+## Shape and spacing
+
+- Spacing scale: 4, 8, 12, 16, 24, 32, 48 px. Screen side padding 16 px.
+- Radius: 12 px cards and sheets, 999 px chips and the main button.
+- Touch targets at least 44 × 44 px. Chips at least 40 px tall.
+- Flat: no gradients, a single soft shadow for sheets only.
+
+## Components
+
+- **Main button (lime pill):** lime fill, ink text, bold, full width on forms. One per screen.
+- **Secondary button:** white fill, teal 1.5 px border, teal text.
+- **Chip (block, category):** white, `line` border; selected = teal fill, white text. Horizontal scroll row; recent blocks first.
+- **Item card:** photo (4:3, rounded top), lime tag label in a corner showing the block ("Block 34"), category, "2 h ago", status line ("With the finder" / "At Block 34 security post" / "Left where found"). ID cards: icon instead of photo + "Photo hidden to protect the owner".
+- **Bottom bar:** Found · **＋ I found something** (centre, larger lime circle) · Lost something? · Me. Bell (inbox) top right with unread dot.
+- **Footer:** How it works · Desks · Safety · Returners · About · Privacy · Terms, then the independence line in stone: "Made by an LPU student. Not affiliated with or endorsed by Lovely Professional University."
+- **Empty state:** never a dead end. Show the block's desk and one action ("Tell me when something turns up" / "Post it in a minute").
+- **Timer line (F-2):** "Posted in **41 seconds**. Thank you, Aman." Big number in Bricolage.
+
+## Logo
+
+Concept: a luggage tag whose string hole is a curved back-arrow, in teal, next to the lowercase wordmark. **Not final** (needs a vector redraw and trademark check). In V1 use the wordmark "wapas" in Bricolage Grotesque 700, teal, plus a simple tag icon you draw as SVG.
+
+## Imagery and icons
+
+- Real, slightly worn everyday student items in daylight. No faces, no stock people.
+- One icon set, outline style, 1.5–2 px stroke (pick one library in phase 1 and stick to it).
+
+## Voice in the interface
+
+- Short, warm, practical. Second person. Praise, never shame or guilt.
+- Good: "Found it? Post it." · "Takes about a minute." · "Thank you, Aman." · "Nothing here yet. Found something? Post it in a minute."
+- Never: "official", "LPU's lost and found", fake urgency ("Hurry!"), guilt ("Don't be that person"), inflated numbers.
+
+## Chosen direction
+
+_(Filled in after `design-shotgun`.)_

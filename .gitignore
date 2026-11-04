@@ -1,0 +1,37 @@
+# Secrets
+.env
+.env.local
+.env.production
+.env.test
+.env*.local
+
+# Claude Code
+plans/.building
+.claude/settings.local.json
+
+# Dependencies and build output
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Tests
+test-results/
+playwright-report/
+playwright/.cache/
+blob-report/
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vercel
+
+# Raw survey data
+*.csv.zip
