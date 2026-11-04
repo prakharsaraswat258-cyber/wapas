@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/* Brand tokens from DESIGN.md. The resets remove Tailwind's default palette,
+   fonts and radii, so only Wapas tokens exist. */
+@theme {
+  --color-*: initial;
+  --color-teal: #0f5e54;
+  --color-lime: #c8f04a;
+  --color-ink: #13201d;
+  --color-paper: #f7f6f1;
+  --color-stone: #5b6b67;
+  --color-white: #ffffff;
+  --color-alert: #b3261e;
+  --color-line: #e3e1d9;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --radius-*: initial;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+
+  /* Spacing scale 4, 8, 12, 16, 24, 32, 48 px: Tailwind's 4 px base gives
+     p-1 p-2 p-3 p-4 p-6 p-8 p-12. */
+  --spacing: 4px;
+  --spacing-side: 16px;
+  --spacing-bar: 72px;
+
+  --text-*: initial;
+  --text-small: 14px;
+  --text-small--line-height: 20px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-h3: 18px;
+  --text-h3--line-height: 24px;
+  --text-h2: 22px;
+  --text-h2--line-height: 28px;
+  --text-h1: 28px;
+  --text-h1--line-height: 32px;
+  --text-number: 32px;
+  --text-number--line-height: 36px;
+
+  --shadow-*: initial;
+  --shadow-sheet: 0 -4px 24px rgb(19 32 29 / 0.12);
+}
+
+@theme inline {
+  --font-*: initial;
+  --font-display: var(--font-bricolage);
+  --font-body: var(--font-atkinson);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-teal);
+    outline-offset: 2px;
+  }
+}

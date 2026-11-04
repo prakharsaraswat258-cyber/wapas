@@ -2,7 +2,7 @@
 
 | Phase | Status | Finished | Changes from plan and notes for later phases |
 |---|---|---|---|
-| phase-01-setup | todo | | |
+| phase-01-setup | done | 4 Nov 2026 | Scaffold folder was `scaffold-tmp` (npm rejects names starting with `_`). `@types/node` is 24.19.2 (vitest 5 rejects ^20). `typecheck` runs `next typegen && tsc --noEmit` (LayoutProps is generated). Tailwind loads through `@tailwindcss/turbopack` (create-next-app 16.4.5 default, no postcss config); `npm run build` confirmed. Icon library: **lucide-react 1.67.0**, strokeWidth 1.75 (use only this). `lib/supabase/proxy.ts` refreshes the session with `getClaims()` but does **not** redirect to /login: phase 03 must check `getClaims()` on /me, /me/inbox and other signed-in pages itself. Supabase stopped auto-exposing new tables (changelog 28 Apr 2026): every new table needs explicit `grant`s to anon/authenticated in its migration. `activity_log` grants nothing to anon/authenticated; a later retention job needs its own delete grant. `PLAYWRIGHT_BROWSERS_PATH=D:\ms-playwright` set for the user (setx). Supabase MCP plugin needs OAuth via /mcp before its tools work; the CLI is logged in and linked to wapas-dev (mzvhxicisuuljeszrhda). `.claude/launch.json` added for the browser preview. |
 | phase-02-browse-found | todo | | |
 | phase-03-sign-in | todo | | |
 | phase-04-post-in-a-minute | todo | | |
@@ -39,7 +39,12 @@ Approved by the founder on 3 Nov 2026. Not installed yet: this kit was written f
 Note: plugins installed on the laptop don't load in cloud sessions, so build on the laptop.
 
 ## Skills available
-_(Phase 01 fills this in: which of `supabase`, `supabase-postgres-best-practices`, `frontend-design`, `design-shotgun`, `qa`, `cso`, `ship` are actually available. `design-shotgun`, `qa`, `cso` and `ship` are gstack skills and need gstack installed; each phase file names a fallback.)_
+Checked 4 Nov 2026 (phase 01).
+- `supabase`, `supabase-postgres-best-practices`: available (plugin `supabase@claude-plugins-official`). Its hosted MCP server is installed but not signed in yet (run `/mcp` in a terminal session to authorise, `wapas-dev` only).
+- `frontend-design`: available (plugin `frontend-design@claude-plugins-official`).
+- Playwright MCP: available (plugin `playwright@claude-plugins-official`).
+- `design-shotgun`, `qa`, `cso`, `ship`: available in Claude desktop sessions as account skills (`anthropic-skills:design-shotgun` etc.), not from `~/.claude/skills/` or `.claude/skills/`. They may be missing in other environments; use each phase's fallback there.
+- `claude plugin list` can't run from Claude's shell here (`claude` isn't on its PATH); availability was checked from the skills loaded in the session.
 
 ## Must clear before launch (from the blueprint's CHECK items; phase 13)
 - [ ] C1 DPDP Act 2023 + Rules 2025 (consent duties from 14 May 2027; logs ≥ 1 year)

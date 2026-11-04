@@ -28,6 +28,13 @@ blob-report/
 supabase/.temp/
 supabase/.branches/
 
+# Debug logs and local certificates (from create-next-app)
+npm-debug.log*
+*.pem
+certificates/
+.pnp
+.pnp.*
+
 # OS / editor
 .DS_Store
 Thumbs.db
