@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell } from "lucide-react";
+import { InboxBell } from "@/components/inbox/InboxBell";
 import { TagIcon } from "./TagIcon";
 
 export function Header() {
@@ -14,13 +14,7 @@ export function Header() {
           wapas
         </span>
       </Link>
-      <Link
-        href="/me/inbox"
-        aria-label="Inbox"
-        className="-mr-2 flex size-11 items-center justify-center rounded-pill text-teal"
-      >
-        <Bell className="size-6" strokeWidth={1.75} aria-hidden="true" />
-      </Link>
+      <InboxBell />
     </header>
   );
 }

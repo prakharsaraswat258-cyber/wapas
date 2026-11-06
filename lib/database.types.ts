@@ -132,6 +132,69 @@ export type Database = {
         }
         Relationships: []
       }
+      claims: {
+        Row: {
+          answer: string
+          attempt: number
+          claimant_id: string
+          created_at: string
+          decided_at: string | null
+          decision_note: string | null
+          follow_up_answer: string | null
+          follow_up_question: string | null
+          found_post_id: string
+          id: string
+          lost_report_id: string | null
+          note: string | null
+          status: string
+        }
+        Insert: {
+          answer: string
+          attempt: number
+          claimant_id: string
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string | null
+          follow_up_answer?: string | null
+          follow_up_question?: string | null
+          found_post_id: string
+          id?: string
+          lost_report_id?: string | null
+          note?: string | null
+          status?: string
+        }
+        Update: {
+          answer?: string
+          attempt?: number
+          claimant_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string | null
+          follow_up_answer?: string | null
+          follow_up_question?: string | null
+          found_post_id?: string
+          id?: string
+          lost_report_id?: string | null
+          note?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claims_claimant_id_fkey"
+            columns: ["claimant_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claims_found_post_id_fkey"
+            columns: ["found_post_id"]
+            isOneToOne: false
+            referencedRelation: "found_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       desks: {
         Row: {
           active: boolean
@@ -300,9 +363,57 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          body: string
+          created_at: string
+          emailed_at: string | null
+          id: string
+          link: string
+          pushed_at: string | null
+          read_at: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          emailed_at?: string | null
+          id?: string
+          link: string
+          pushed_at?: string | null
+          read_at?: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          emailed_at?: string | null
+          id?: string
+          link?: string
+          pushed_at?: string | null
+          read_at?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           age_ok_at: string | null
+          claims_paused_until: string | null
           created_at: string
           email_on: boolean
           first_name: string | null
@@ -314,6 +425,7 @@ export type Database = {
         }
         Insert: {
           age_ok_at?: string | null
+          claims_paused_until?: string | null
           created_at?: string
           email_on?: boolean
           first_name?: string | null
@@ -325,6 +437,7 @@ export type Database = {
         }
         Update: {
           age_ok_at?: string | null
+          claims_paused_until?: string | null
           created_at?: string
           email_on?: boolean
           first_name?: string | null
@@ -357,6 +470,15 @@ export type Database = {
       }
     }
     Functions: {
+      answer_follow_up: {
+        Args: { p_answer: string; p_claim_id: string }
+        Returns: undefined
+      }
+      approve_claim: { Args: { p_claim_id: string }; Returns: undefined }
+      ask_follow_up: {
+        Args: { p_claim_id: string; p_question: string }
+        Returns: undefined
+      }
       create_found_post: {
         Args: {
           p_answer: string
@@ -375,6 +497,66 @@ export type Database = {
           post_short_id: string
         }[]
       }
+      get_claim_question: {
+        Args: { p_short_id: string }
+        Returns: {
+          finder_first_name: string
+          is_id_card: boolean
+          is_own: boolean
+          question: string
+        }[]
+      }
+      get_my_claims: {
+        Args: { p_short_id?: string }
+        Returns: {
+          answer: string
+          attempt: number
+          block_id: string
+          category_id: string
+          closes_at: string
+          created_at: string
+          decided_at: string
+          decision_note: string
+          desk_id: string
+          finder_first_name: string
+          follow_up_answer: string
+          follow_up_question: string
+          found_post_id: string
+          id: string
+          note: string
+          photo_is_private: boolean
+          photo_path: string
+          post_status: string
+          room_spot: string
+          short_id: string
+          status: string
+          thumb_path: string
+        }[]
+      }
+      get_post_claims: {
+        Args: { p_post_id: string }
+        Returns: {
+          answer: string
+          attempt: number
+          claimant_first_name: string
+          created_at: string
+          decided_at: string
+          follow_up_answer: string
+          follow_up_question: string
+          id: string
+          note: string
+          status: string
+        }[]
+      }
+      reject_claim: { Args: { p_claim_id: string }; Returns: undefined }
+      submit_claim: {
+        Args: { p_answer: string; p_note: string; p_short_id: string }
+        Returns: {
+          claim_id: string
+          outcome: string
+          paused_until: string
+        }[]
+      }
       update_found_post: {
         Args: {
           p_answer: string
@@ -386,6 +568,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      withdraw_claim: { Args: { p_claim_id: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

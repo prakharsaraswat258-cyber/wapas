@@ -53,3 +53,25 @@ export function isInRecentFeed(
     new Date(post.created_at).getTime() >= recentFeedSince(now).getTime()
   );
 }
+
+// Claim limits (rule C2). The database function submit_claim applies the same numbers.
+
+/** Rejections in this many days count towards the limit. */
+export const CLAIM_REJECTION_WINDOW_DAYS = 30;
+/** A limit reached pauses claiming for this many days. */
+export const CLAIM_PAUSE_DAYS = 7;
+
+/** The earliest decided_at that still counts as a recent rejection. */
+export function claimRejectionWindowStart(now: Date): Date {
+  return new Date(now.getTime() - CLAIM_REJECTION_WINDOW_DAYS * DAY_MS);
+}
+
+/** When a pause that starts now ends. */
+export function claimPauseEnds(now: Date): Date {
+  return new Date(now.getTime() + CLAIM_PAUSE_DAYS * DAY_MS);
+}
+
+/** Paused = a pause end in the future. */
+export function isClaimPaused(pausedUntil: string | Date | null, now: Date): boolean {
+  return pausedUntil !== null && new Date(pausedUntil).getTime() > now.getTime();
+}

@@ -3,15 +3,24 @@ import Link from "next/link";
 import { Settings } from "lucide-react";
 import { SignInPrompt } from "@/components/auth/SignInPrompt";
 import { PostItLink } from "@/components/found/PostItLink";
+import { MyClaimRow } from "@/components/me/MyClaimRow";
 import { MyPostRow } from "@/components/me/MyPostRow";
 import { getAccount } from "@/lib/auth/account";
+import { getMyClaims } from "@/lib/claims/data";
 import { isProfileComplete } from "@/lib/auth/profile";
 import { getReferenceData } from "@/lib/found/data";
 import { getMyPosts } from "@/lib/found/mine";
 
 export const metadata: Metadata = { title: "Me · Wapas" };
 
-export default async function Page() {
+const tabs = [
+  { id: "found", label: "Found by me", href: "/me" },
+  { id: "claims", label: "My claims", href: "/me?tab=claims" },
+] as const;
+
+export default async function Page({ searchParams }: PageProps<"/me">) {
+  const { tab: tabParam } = await searchParams;
+  const tab = tabParam === "claims" ? "claims" : "found";
   const account = await getAccount();
   if (!account || !isProfileComplete(account.profile)) {
     return (
@@ -24,7 +33,11 @@ export default async function Page() {
     );
   }
 
-  const [posts, { blocks, categories, desks }] = await Promise.all([getMyPosts(account.id), getReferenceData()]);
+  const [posts, claims, { blocks, categories, desks }] = await Promise.all([
+    tab === "found" ? getMyPosts(account.id) : Promise.resolve([]),
+    tab === "claims" ? getMyClaims() : Promise.resolve([]),
+    getReferenceData(),
+  ]);
   const now = new Date();
 
   return (
@@ -39,28 +52,72 @@ export default async function Page() {
           Settings
         </Link>
       </div>
-      <h2 className="mt-8 font-display text-h2 font-bold text-ink">Found by me</h2>
-      {posts.length === 0 ? (
+      <nav aria-label="Me" className="mt-6 flex gap-1 rounded-pill border border-line bg-white p-1">
+        {tabs.map((t) => (
+          <Link
+            key={t.id}
+            href={t.href}
+            aria-current={tab === t.id ? "page" : undefined}
+            className={`flex min-h-11 flex-1 items-center justify-center rounded-pill px-3 font-bold ${
+              tab === t.id ? "bg-teal text-white" : "text-teal"
+            }`}
+          >
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === "claims" ? (
         <>
-          <p className="mt-1 text-stone">Nothing here yet. Found something? Post it in a minute.</p>
-          <div className="mt-4">
-            <PostItLink />
-          </div>
+          <h2 className="mt-6 font-display text-h2 font-bold text-ink">My claims</h2>
+          {claims.length === 0 ? (
+            <>
+              <p className="mt-1 text-stone">No claims yet. Lost something? See what&apos;s been found.</p>
+              <Link href="/" className="mt-4 inline-flex min-h-11 items-center rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal">
+                See found items
+              </Link>
+            </>
+          ) : (
+            <ul aria-label="My claims" className="mt-3 flex flex-col gap-3">
+              {claims.map((claim) => (
+                <li key={claim.id}>
+                  <MyClaimRow
+                    claim={claim}
+                    block={blocks.find((b) => b.id === claim.block_id) ?? null}
+                    category={categories.find((c) => c.id === claim.category_id) ?? null}
+                    now={now}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       ) : (
-        <ul aria-label="Found by me" className="mt-3 flex flex-col gap-3">
-          {posts.map((post) => (
-            <li key={post.id}>
-              <MyPostRow
-                post={post}
-                block={blocks.find((b) => b.id === post.block_id) ?? null}
-                category={categories.find((c) => c.id === post.category_id) ?? null}
-                desk={desks.find((d) => d.id === post.desk_id) ?? null}
-                now={now}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          <h2 className="mt-6 font-display text-h2 font-bold text-ink">Found by me</h2>
+          {posts.length === 0 ? (
+            <>
+              <p className="mt-1 text-stone">Nothing here yet. Found something? Post it in a minute.</p>
+              <div className="mt-4">
+                <PostItLink />
+              </div>
+            </>
+          ) : (
+            <ul aria-label="Found by me" className="mt-3 flex flex-col gap-3">
+              {posts.map((post) => (
+                <li key={post.id}>
+                  <MyPostRow
+                    post={post}
+                    block={blocks.find((b) => b.id === post.block_id) ?? null}
+                    category={categories.find((c) => c.id === post.category_id) ?? null}
+                    desk={desks.find((d) => d.id === post.desk_id) ?? null}
+                    now={now}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </section>
   );

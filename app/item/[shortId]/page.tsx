@@ -7,6 +7,10 @@ import { BlockTag } from "@/components/found/BlockTag";
 import { CategoryIcon } from "@/components/found/CategoryIcon";
 import { DeskCard } from "@/components/found/DeskCard";
 import { PostPhoto } from "@/components/found/PostPhoto";
+import { ClaimStartButton } from "@/components/claims/ClaimStartButton";
+import { getAccount } from "@/lib/auth/account";
+import { getClaimQuestion, getMyClaims } from "@/lib/claims/data";
+import { isLiveClaim } from "@/lib/claims/rules";
 import { timeAgo } from "@/lib/format/time";
 import { getPost, getReferenceData, photoUrl } from "@/lib/found/data";
 import {
@@ -30,6 +34,14 @@ const loadItem = cache(async (shortId: string) => {
   const desk = post.desk_id ? (desks.find((d) => d.id === post.desk_id) ?? null) : null;
   return { post, block, category, desk };
 });
+
+/** Signed in: is it my own post, and do I already have a claim on it? */
+async function viewerOf(shortId: string) {
+  const account = await getAccount();
+  if (!account) return { isOwn: false, liveClaim: false };
+  const [question, claims] = await Promise.all([getClaimQuestion(shortId), getMyClaims(shortId)]);
+  return { isOwn: Boolean(question?.is_own), liveClaim: claims.some((c) => isLiveClaim(c.status)) };
+}
 
 const closedText = {
   claimed: "Someone has claimed this. If it's yours, check your inbox.",
@@ -92,6 +104,11 @@ export default async function ItemPage({ params }: PageProps<"/item/[shortId]">)
         </div>
         <p className="mt-6 text-h3 text-ink">{closedText[state]}</p>
         <div className="mt-6 flex flex-col gap-3">
+          {state === "claimed" && (
+            <Link href={`/item/${post.short_id}/claim`} className="text-teal underline underline-offset-4">
+              Claimed it? See your claim
+            </Link>
+          )}
           {state === "closed" && (
             <Link href={deskPage} className="text-teal underline underline-offset-4">
               Desks in {block.name}
@@ -105,6 +122,7 @@ export default async function ItemPage({ params }: PageProps<"/item/[shortId]">)
     );
   }
 
+  const viewer = post.status === "with_finder" ? await viewerOf(post.short_id) : { isOwn: false, liveClaim: false };
   const shareUrl = whatsappShareUrl(shareTitle(category, block), `${await siteUrl()}/item/${post.short_id}`);
   const photo = !isIdCard && post.photo_path ? photoUrl(post.photo_path) : null;
   const alt = `${category.name} found in ${block.name}`;
@@ -176,15 +194,17 @@ export default async function ItemPage({ params }: PageProps<"/item/[shortId]">)
           {post.status === "with_finder" && (
             <div className="mt-2 flex flex-col gap-3">
               <p className="text-ink">With the finder.</p>
-              {/* Claims arrive in phase 05. No fake claim flow until then. */}
-              <button
-                type="button"
-                disabled
-                className="flex min-h-12 w-full cursor-not-allowed flex-col items-center justify-center rounded-pill border-[1.5px] border-line bg-white py-1.5 text-stone"
-              >
-                <span className="font-bold">This is mine</span>
-                <span className="text-[13px] leading-4">Claiming opens soon</span>
-              </button>
+              {viewer.isOwn ? (
+                <Link href={`/me/found/${post.short_id}`} className="text-teal underline underline-offset-4">
+                  This is your post. See its claims
+                </Link>
+              ) : viewer.liveClaim ? (
+                <Link href={`/item/${post.short_id}/claim`} className="text-teal underline underline-offset-4">
+                  You&apos;ve claimed this. See your claim
+                </Link>
+              ) : (
+                <ClaimStartButton shortId={post.short_id} />
+              )}
             </div>
           )}
         </section>

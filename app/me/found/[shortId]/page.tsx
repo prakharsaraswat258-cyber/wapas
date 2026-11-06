@@ -5,11 +5,13 @@ import { ArrowLeft, EyeOff, KeyRound, MapPin } from "lucide-react";
 import { SignInPrompt } from "@/components/auth/SignInPrompt";
 import { BlockTag } from "@/components/found/BlockTag";
 import { CategoryIcon } from "@/components/found/CategoryIcon";
+import { ReviewClaims } from "@/components/claims/ReviewClaims";
 import { DeletePost, MyPostEditor } from "@/components/me/MyPostEditor";
 import { getAccount } from "@/lib/auth/account";
+import { getClaimsOnMyPost } from "@/lib/claims/data";
 import { isProfileComplete } from "@/lib/auth/profile";
 import { nearestDesk } from "@/lib/desks";
-import { timeAgo } from "@/lib/format/time";
+import { formatDate, timeAgo } from "@/lib/format/time";
 import { getReferenceData } from "@/lib/found/data";
 import { getMyPost, myPhotoUrl } from "@/lib/found/mine";
 import { isHandover } from "@/lib/found/post-rules";
@@ -20,7 +22,8 @@ export const metadata: Metadata = { title: "Your found item · Wapas", robots: {
 
 // The finder's own post: photo (ID cards through a short-lived signed URL),
 // hidden question and answer (visible to the finder only), edit, close, delete.
-// Claims to review arrive here in phase 05.
+// F-3: claims to review while the finder has it (none at a desk or left where
+// found: the desk or the spot does the check).
 export default async function Page({ params }: PageProps<"/me/found/[shortId]">) {
   const { shortId } = await params;
   const account = await getAccount();
@@ -38,7 +41,11 @@ export default async function Page({ params }: PageProps<"/me/found/[shortId]">)
   const mine = await getMyPost(account.id, shortId);
   if (!mine) notFound();
   const { post, answer } = mine;
-  const { blocks, categories, desks } = await getReferenceData();
+  const reviewing = post.status === "with_finder" || post.status === "claimed";
+  const [{ blocks, categories, desks }, claims] = await Promise.all([
+    getReferenceData(),
+    reviewing ? getClaimsOnMyPost(post.id) : Promise.resolve([]),
+  ]);
   const block = blocks.find((b) => b.id === post.block_id) ?? null;
   const category = categories.find((c) => c.id === post.category_id) ?? null;
   const desk = desks.find((d) => d.id === post.desk_id) ?? null;
@@ -117,6 +124,20 @@ export default async function Page({ params }: PageProps<"/me/found/[shortId]">)
         )}
         <p className="mt-3 text-small text-stone">Only you can see the answer. People claiming it never do.</p>
       </section>
+
+      {reviewing && (
+        <ReviewClaims
+          postId={post.id}
+          postStatus={post.status}
+          claims={claims}
+          isIdCard={isIdCard}
+          idInitial={post.id_initial}
+          myAnswer={answer}
+          deskName={open ? (handoverDesk?.name ?? null) : null}
+          closesOn={formatDate(post.closes_at)}
+          timeAgoById={Object.fromEntries(claims.map((c) => [c.id, timeAgo(c.created_at, now)]))}
+        />
+      )}
 
       <div className="mt-8">
         {open && isHandover(post.status) ? (

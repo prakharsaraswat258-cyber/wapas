@@ -16,7 +16,7 @@ const anon = createClient<Database>(requireEnv('NEXT_PUBLIC_SUPABASE_URL'), requ
   global: { fetch: fetchWithRetry },
 })
 
-const PUBLIC_TABLES = ['profiles', 'blocks', 'desks', 'categories', 'found_posts', 'found_post_secrets', 'activity_log'] as const
+const PUBLIC_TABLES = ['profiles', 'blocks', 'desks', 'categories', 'found_posts', 'found_post_secrets', 'activity_log', 'claims', 'notifications'] as const
 
 const tag = `rls-${Date.now().toString(36)}`
 const ids = {} as {
@@ -165,6 +165,8 @@ describe('anon writes', () => {
       found_posts: { block_id: ids.block, category_id: ids.block, found_at: new Date().toISOString(), closes_at: new Date().toISOString() },
       found_post_secrets: { found_post_id: '00000000-0000-0000-0000-000000000000', answer: 'sneaky' },
       activity_log: { action: 'sneaky' },
+      claims: { found_post_id: '00000000-0000-0000-0000-000000000000', claimant_id: '00000000-0000-0000-0000-000000000000', answer: 'sneaky', attempt: 1 },
+      notifications: { user_id: '00000000-0000-0000-0000-000000000000', type: 'sneaky', title: 'Sneaky', body: 'Sneaky', link: '/' },
     }
     for (const table of PUBLIC_TABLES) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
