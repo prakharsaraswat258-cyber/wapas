@@ -17,3 +17,5 @@ New ideas go here instead of being built. Each needs a reason and, ideally, the 
 - Campus map for desks: people can't find desks from the text description.
 
 - (phase 04) Start the photo upload in the background while a signed-in finder fills in the details, to take the upload out of the timer on slow campus data. Needs orphan cleanup for abandoned uploads.
+- (phase 06) A message rate limit per person (say 30 a minute) in the messages insert policy or a trigger, if anyone floods a chat. Today only the claim limits slow abuse down.
+- (phase 06) Hide the bottom bar on /chat while the keyboard is open, to give the messages more room on small phones.

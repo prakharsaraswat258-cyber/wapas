@@ -19,6 +19,12 @@ export default function Page() {
           and let the owner collect it there.
         </p>
       </TextSection>
+      <TextSection title="Keep your number to yourself">
+        <p>
+          Agree the time and place in the Wapas chat. It shows first names only, so you don&apos;t need to share your
+          phone number or email.
+        </p>
+      </TextSection>
       <TextSection title="Valuables go to security">
         <p>
           Found a phone, wallet, laptop or ID card? A security post is the safest place for it. The owner
@@ -32,7 +38,7 @@ export default function Page() {
       </TextSection>
       <TextSection title="Never pay to get something back">
         <p>
-          Returning things on Wapas is always free. If anyone asks you for money, don&apos;t pay, and report
+          Nobody should ask you for money to get your item back. Returning things on Wapas is always free. If anyone asks you for money, don&apos;t pay, and report
           them to campus security.
         </p>
       </TextSection>

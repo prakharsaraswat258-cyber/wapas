@@ -99,3 +99,24 @@ export function dayLabel(value: string | Date, now: Date): string {
   if (days === 1) return "yesterday";
   return formatShortDate(toDate(value));
 }
+
+const clockFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: TIME_ZONE,
+  hour: "numeric",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** "2:05 pm" in Kolkata. */
+export function formatClock(value: string | Date): string {
+  const parts = Object.fromEntries(clockFormat.formatToParts(toDate(value)).map((p) => [p.type, p.value]));
+  const hour = Number(parts.hour);
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${h12}:${parts.minute} ${hour < 12 ? "am" : "pm"}`;
+}
+
+/** Under a chat message: "2:05 pm" today, else "3 Nov, 2:05 pm" (Kolkata days). */
+export function messageTime(value: string | Date, now: Date): string {
+  const date = toDate(value);
+  return kolkataDay(date) === kolkataDay(now) ? formatClock(date) : `${formatShortDate(date)}, ${formatClock(date)}`;
+}

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { KeyRound, MessageCircleQuestion } from "lucide-react";
 import { approveClaim, askFollowUp, dropAtNearestDesk, rejectClaim, type ActionResult } from "@/app/claims/actions";
+import { ChatLink } from "@/components/chat/ChatLink";
 import type { ClaimOnMyPost } from "@/lib/claims/data";
 import { finderClaimLabel } from "@/lib/claims/present";
 import { FOLLOW_UP_MAX, finderActions, isOpenClaim } from "@/lib/claims/rules";
@@ -54,10 +55,13 @@ export function ReviewClaims({
       </h2>
 
       {approved && (
-        <p className="mt-2 text-ink">
-          You said it&apos;s <strong>{approved.claimant_first_name}</strong>&apos;s. We&apos;ve told them, and anyone else
-          who claimed it.
-        </p>
+        <div className="mt-2 flex flex-col items-start gap-3">
+          <p className="text-ink">
+            You said it&apos;s <strong>{approved.claimant_first_name}</strong>&apos;s. We&apos;ve told them, and anyone
+            else who claimed it. Next, agree where to meet.
+          </p>
+          <ChatLink claimId={approved.id} name={approved.claimant_first_name} />
+        </div>
       )}
 
       {!approved && open.length === 0 && postStatus === "with_finder" && (

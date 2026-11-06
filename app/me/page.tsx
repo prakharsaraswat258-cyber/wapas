@@ -3,9 +3,11 @@ import Link from "next/link";
 import { Settings } from "lucide-react";
 import { SignInPrompt } from "@/components/auth/SignInPrompt";
 import { PostItLink } from "@/components/found/PostItLink";
+import { ChatLink } from "@/components/chat/ChatLink";
 import { MyClaimRow } from "@/components/me/MyClaimRow";
 import { MyPostRow } from "@/components/me/MyPostRow";
 import { getAccount } from "@/lib/auth/account";
+import { getMyChats } from "@/lib/chat/data";
 import { getMyClaims } from "@/lib/claims/data";
 import { isProfileComplete } from "@/lib/auth/profile";
 import { getReferenceData } from "@/lib/found/data";
@@ -33,11 +35,15 @@ export default async function Page({ searchParams }: PageProps<"/me">) {
     );
   }
 
-  const [posts, claims, { blocks, categories, desks }] = await Promise.all([
+  const [posts, claims, chats, { blocks, categories, desks }] = await Promise.all([
     tab === "found" ? getMyPosts(account.id) : Promise.resolve([]),
     tab === "claims" ? getMyClaims() : Promise.resolve([]),
+    getMyChats(),
     getReferenceData(),
   ]);
+  // Open chats (approved claims), so each row can link straight to its chat.
+  const chatByClaim = new Map(chats.filter((c) => !c.is_finder).map((c) => [c.claim_id, c]));
+  const chatByPost = new Map(chats.filter((c) => c.is_finder).map((c) => [c.found_post_id, c]));
   const now = new Date();
 
   return (
@@ -79,16 +85,20 @@ export default async function Page({ searchParams }: PageProps<"/me">) {
             </>
           ) : (
             <ul aria-label="My claims" className="mt-3 flex flex-col gap-3">
-              {claims.map((claim) => (
-                <li key={claim.id}>
-                  <MyClaimRow
-                    claim={claim}
-                    block={blocks.find((b) => b.id === claim.block_id) ?? null}
-                    category={categories.find((c) => c.id === claim.category_id) ?? null}
-                    now={now}
-                  />
-                </li>
-              ))}
+              {claims.map((claim) => {
+                const chat = chatByClaim.get(claim.id);
+                return (
+                  <li key={claim.id} className="flex flex-col gap-2">
+                    <MyClaimRow
+                      claim={claim}
+                      block={blocks.find((b) => b.id === claim.block_id) ?? null}
+                      category={categories.find((c) => c.id === claim.category_id) ?? null}
+                      now={now}
+                    />
+                    {chat && <ChatLink claimId={chat.claim_id} name={chat.other_first_name} unread={chat.unread} className="self-start" />}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </>
@@ -104,17 +114,21 @@ export default async function Page({ searchParams }: PageProps<"/me">) {
             </>
           ) : (
             <ul aria-label="Found by me" className="mt-3 flex flex-col gap-3">
-              {posts.map((post) => (
-                <li key={post.id}>
-                  <MyPostRow
-                    post={post}
-                    block={blocks.find((b) => b.id === post.block_id) ?? null}
-                    category={categories.find((c) => c.id === post.category_id) ?? null}
-                    desk={desks.find((d) => d.id === post.desk_id) ?? null}
-                    now={now}
-                  />
-                </li>
-              ))}
+              {posts.map((post) => {
+                const chat = chatByPost.get(post.id);
+                return (
+                  <li key={post.id} className="flex flex-col gap-2">
+                    <MyPostRow
+                      post={post}
+                      block={blocks.find((b) => b.id === post.block_id) ?? null}
+                      category={categories.find((c) => c.id === post.category_id) ?? null}
+                      desk={desks.find((d) => d.id === post.desk_id) ?? null}
+                      now={now}
+                    />
+                    {chat && <ChatLink claimId={chat.claim_id} name={chat.other_first_name} unread={chat.unread} className="self-start" />}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </>

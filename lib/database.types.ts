@@ -363,6 +363,48 @@ export type Database = {
           },
         ]
       }
+      messages: {
+        Row: {
+          body: string
+          claim_id: string
+          created_at: string
+          id: string
+          read_at: string | null
+          sender_id: string
+        }
+        Insert: {
+          body: string
+          claim_id: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id?: string
+        }
+        Update: {
+          body?: string
+          claim_id?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           body: string
@@ -497,6 +539,24 @@ export type Database = {
           post_short_id: string
         }[]
       }
+      get_chat: {
+        Args: { p_claim_id: string }
+        Returns: {
+          block_id: string
+          category_id: string
+          claim_id: string
+          claim_status: string
+          desk_id: string
+          found_post_id: string
+          is_finder: boolean
+          other_first_name: string
+          photo_is_private: boolean
+          photo_path: string
+          post_status: string
+          short_id: string
+          thumb_path: string
+        }[]
+      }
       get_claim_question: {
         Args: { p_short_id: string }
         Returns: {
@@ -504,6 +564,16 @@ export type Database = {
           is_id_card: boolean
           is_own: boolean
           question: string
+        }[]
+      }
+      get_my_chats: {
+        Args: never
+        Returns: {
+          claim_id: string
+          found_post_id: string
+          is_finder: boolean
+          other_first_name: string
+          unread: number
         }[]
       }
       get_my_claims: {
@@ -548,6 +618,7 @@ export type Database = {
           status: string
         }[]
       }
+      mark_chat_read: { Args: { p_claim_id: string }; Returns: undefined }
       reject_claim: { Args: { p_claim_id: string }; Returns: undefined }
       submit_claim: {
         Args: { p_answer: string; p_note: string; p_short_id: string }

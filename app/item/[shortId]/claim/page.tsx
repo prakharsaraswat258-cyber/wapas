@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CircleCheck, Clock, EyeOff, Hourglass, MapPin } from "lucide-react";
 import { SignInPrompt } from "@/components/auth/SignInPrompt";
+import { ChatLink } from "@/components/chat/ChatLink";
 import { ClaimForm } from "@/components/claims/ClaimForm";
 import { FollowUpAnswer, WithdrawClaim } from "@/components/claims/MyClaimActions";
 import { quietLink } from "@/components/claims/styles";
@@ -246,7 +247,8 @@ function MyClaimStatus({ claim, isIdCard, photo }: { claim: MyClaim; isIdCard: b
 
       {approved && (
         <div className="mt-3 flex flex-col gap-3">
-          <p className="text-ink">Next: agree where to meet. Chat with {finder} opens here soon.</p>
+          <p className="text-ink">Next: agree where and when to meet.</p>
+          <ChatLink claimId={claim.id} name={finder} className="self-start" />
           {isIdCard && (
             <>
               {photo && (

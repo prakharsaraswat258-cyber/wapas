@@ -8,7 +8,8 @@ export type ActivityAction =
   | "post_found"
   | "post_edited"
   | "post_closed"
-  | "post_deleted";
+  | "post_deleted"
+  | "chat_opened";
 
 // Writes one activity_log row (server code only: the table has no grants for
 // signed-in users). A failed log never blocks what the user was doing.
