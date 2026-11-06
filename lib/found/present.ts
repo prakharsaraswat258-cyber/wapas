@@ -50,3 +50,25 @@ export function shareDescription(post: PostLike, categorySlug: string, now: Date
 export function whatsappShareUrl(title: string, url: string): string {
   return `https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`;
 }
+
+/** The finder's own view of a post's status (Me → Found by me). */
+export function myStatusLine(status: string, deskName: string | null): string {
+  switch (status) {
+    case "with_finder":
+      return "With you";
+    case "at_desk":
+      return deskName ? `At ${deskName}` : "At a desk";
+    case "left_in_place":
+      return "Left where found";
+    case "claimed":
+      return "Claimed";
+    case "returned":
+      return "Returned";
+    case "returned_unconfirmed":
+      return "Returned, waiting for the owner to confirm";
+    case "hidden":
+      return "Hidden by a moderator";
+    default:
+      return "Closed";
+  }
+}

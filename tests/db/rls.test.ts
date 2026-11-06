@@ -16,7 +16,7 @@ const anon = createClient<Database>(requireEnv('NEXT_PUBLIC_SUPABASE_URL'), requ
   global: { fetch: fetchWithRetry },
 })
 
-const PUBLIC_TABLES = ['profiles', 'blocks', 'desks', 'categories', 'found_posts', 'activity_log'] as const
+const PUBLIC_TABLES = ['profiles', 'blocks', 'desks', 'categories', 'found_posts', 'found_post_secrets', 'activity_log'] as const
 
 const tag = `rls-${Date.now().toString(36)}`
 const ids = {} as {
@@ -163,6 +163,7 @@ describe('anon writes', () => {
       desks: { block_id: ids.block, name: 'Sneaky', where_in_block: 'x', hours: 'x', kind: 'security', permission_noted_on: '2026-11-01' },
       categories: { slug: `${tag}-sneaky`, name: 'Sneaky', icon: 'package' },
       found_posts: { block_id: ids.block, category_id: ids.block, found_at: new Date().toISOString(), closes_at: new Date().toISOString() },
+      found_post_secrets: { found_post_id: '00000000-0000-0000-0000-000000000000', answer: 'sneaky' },
       activity_log: { action: 'sneaky' },
     }
     for (const table of PUBLIC_TABLES) {

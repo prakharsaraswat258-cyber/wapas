@@ -104,3 +104,21 @@ export async function getPost(shortId: string) {
   if (error) throw error;
   return data as PublicPost | null;
 }
+
+export const PRIVATE_PHOTO_BUCKET = "found-photos-private";
+
+export type PostingCategory = Category & Pick<Tables["categories"]["Row"], "is_valuable" | "question_suggestions">;
+
+/** What the post form needs: blocks, categories with nudges and suggestions, listed desks. */
+export async function getPostingData() {
+  const supabase = await createClient();
+  const [reference, categories] = await Promise.all([
+    getReferenceData(),
+    supabase
+      .from("categories")
+      .select("id, slug, name, icon, sort_order, is_valuable, question_suggestions")
+      .order("sort_order"),
+  ]);
+  if (categories.error) throw categories.error;
+  return { blocks: reference.blocks, desks: reference.desks, categories: categories.data as PostingCategory[] };
+}

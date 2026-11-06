@@ -3,8 +3,11 @@ import Link from "next/link";
 import { Settings } from "lucide-react";
 import { SignInPrompt } from "@/components/auth/SignInPrompt";
 import { PostItLink } from "@/components/found/PostItLink";
+import { MyPostRow } from "@/components/me/MyPostRow";
 import { getAccount } from "@/lib/auth/account";
 import { isProfileComplete } from "@/lib/auth/profile";
+import { getReferenceData } from "@/lib/found/data";
+import { getMyPosts } from "@/lib/found/mine";
 
 export const metadata: Metadata = { title: "Me · Wapas" };
 
@@ -21,6 +24,9 @@ export default async function Page() {
     );
   }
 
+  const [posts, { blocks, categories, desks }] = await Promise.all([getMyPosts(account.id), getReferenceData()]);
+  const now = new Date();
+
   return (
     <section className="px-side pt-8 pb-12">
       <div className="flex items-start justify-between gap-3">
@@ -33,11 +39,29 @@ export default async function Page() {
           Settings
         </Link>
       </div>
-      <h2 className="mt-8 font-display text-h3 font-bold text-ink">Your posts and claims</h2>
-      <p className="mt-1 text-stone">Nothing here yet.</p>
-      <div className="mt-4">
-        <PostItLink />
-      </div>
+      <h2 className="mt-8 font-display text-h2 font-bold text-ink">Found by me</h2>
+      {posts.length === 0 ? (
+        <>
+          <p className="mt-1 text-stone">Nothing here yet. Found something? Post it in a minute.</p>
+          <div className="mt-4">
+            <PostItLink />
+          </div>
+        </>
+      ) : (
+        <ul aria-label="Found by me" className="mt-3 flex flex-col gap-3">
+          {posts.map((post) => (
+            <li key={post.id}>
+              <MyPostRow
+                post={post}
+                block={blocks.find((b) => b.id === post.block_id) ?? null}
+                category={categories.find((c) => c.id === post.category_id) ?? null}
+                desk={desks.find((d) => d.id === post.desk_id) ?? null}
+                now={now}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

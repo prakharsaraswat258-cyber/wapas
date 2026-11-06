@@ -75,3 +75,10 @@ Concept: a luggage tag whose string hole is a curved back-arrow, in teal, next t
 - **Item page:** full photo runs edge to edge (no side padding) with the larger tag on its bottom-left edge; then the category as the page title, block + spot and "Found 2 hours ago" with icons, and a "Where it is now" section (desk card for items at a desk).
 - **ID cards:** grey 4:3 panel with an icon and "Photo hidden to protect the owner", tag shown above the title instead of on a photo.
 - **One lime action per screen:** the bottom bar's centre button. In-page actions (Post a found item, Share on WhatsApp) use the secondary white/teal button.
+
+**Post form (F-1, F-2): follows Direction A** (phase 04, 6 Nov 2026; `design-shotgun` unavailable, built with `frontend-design`, no separate founder pick).
+
+- **The live timer is the one bold idea.** A small white pill with a stopwatch icon and the real running time ("0:12") sits beside the title on both steps; F-2 repeats the same number large in teal Bricolage ("Posted in 41 seconds.").
+- **Step 1:** a 4:5 ink viewfinder with rounded corners, a lime shutter in an ink ring (centre), "Use gallery" left, "Keep last" right on a retake, "It's an ID card" link below. Camera blocked: lime "Take a photo" and outline "Choose from gallery" inside the viewfinder.
+- **Step 2:** photo thumbnail with the lime block tag, then chips (block, category with icons; selected = teal fill), "What did you do with it?" as three bordered rows with icon circles, the hidden detail in a white card with dashed suggestion chips. The lime Post pill sticks above the bottom bar, grey when disabled, with a "Still needed: …" line.
+- **Valuable nudge:** solid teal box, white text, naming the desk and hours.

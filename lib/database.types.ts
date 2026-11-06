@@ -179,6 +179,29 @@ export type Database = {
           },
         ]
       }
+      found_post_secrets: {
+        Row: {
+          answer: string
+          found_post_id: string
+        }
+        Insert: {
+          answer: string
+          found_post_id: string
+        }
+        Update: {
+          answer?: string
+          found_post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "found_post_secrets_found_post_id_fkey"
+            columns: ["found_post_id"]
+            isOneToOne: true
+            referencedRelation: "found_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       found_posts: {
         Row: {
           block_id: string
@@ -188,6 +211,7 @@ export type Database = {
           desk_id: string | null
           finder_id: string | null
           found_at: string
+          hidden_question: string | null
           id: string
           id_initial: string | null
           is_sample: boolean
@@ -208,7 +232,8 @@ export type Database = {
           created_at?: string
           desk_id?: string | null
           finder_id?: string | null
-          found_at: string
+          found_at?: string
+          hidden_question?: string | null
           id?: string
           id_initial?: string | null
           is_sample?: boolean
@@ -230,6 +255,7 @@ export type Database = {
           desk_id?: string | null
           finder_id?: string | null
           found_at?: string
+          hidden_question?: string | null
           id?: string
           id_initial?: string | null
           is_sample?: boolean
@@ -331,7 +357,35 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      create_found_post: {
+        Args: {
+          p_answer: string
+          p_block_id: string
+          p_category_id: string
+          p_desk_id: string
+          p_hidden_question: string
+          p_id: string
+          p_id_initial: string
+          p_room_spot: string
+          p_seconds_to_post: number
+          p_status: string
+        }
+        Returns: {
+          post_id: string
+          post_short_id: string
+        }[]
+      }
+      update_found_post: {
+        Args: {
+          p_answer: string
+          p_desk_id: string
+          p_hidden_question: string
+          p_id: string
+          p_room_spot: string
+          p_status: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

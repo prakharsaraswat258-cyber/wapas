@@ -61,3 +61,11 @@ describe('share text', () => {
     )
   })
 })
+
+test("the finder's own status line", async () => {
+  const { myStatusLine } = await import("@/lib/found/present");
+  expect(myStatusLine("with_finder", null)).toBe("With you");
+  expect(myStatusLine("at_desk", "Block 34 security post")).toBe("At Block 34 security post");
+  expect(myStatusLine("left_in_place", null)).toBe("Left where found");
+  expect(myStatusLine("unclaimed_closed", null)).toBe("Closed");
+})

@@ -36,3 +36,18 @@ export function desksForBlock<D extends DeskLite>(
   }
   return { kind: "none" };
 }
+
+/**
+ * The one desk to name for a block: a listed desk in the block, else in the
+ * nearest neighbour that has one (same order as desksForBlock). With `kind`,
+ * only desks of that kind count (the valuable nudge names a security desk).
+ */
+export function nearestDesk<D extends DeskLite & { kind: string }>(
+  block: BlockLite,
+  blocks: BlockLite[],
+  desks: D[],
+  kind?: DeskKind,
+): D | null {
+  const answer = desksForBlock(block, blocks, kind ? desks.filter((d) => d.kind === kind) : desks);
+  return answer.kind === "none" ? null : answer.desks[0];
+}

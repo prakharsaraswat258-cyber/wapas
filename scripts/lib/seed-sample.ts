@@ -124,6 +124,17 @@ async function clearSamples(admin: Admin) {
     const { error } = await admin.storage.from(BUCKET).remove(files.map((f) => `sample/${f.name}`));
     if (error) throw error;
   }
+  // Posts people made in the sample blocks (phase 04 tests, trying it by hand)
+  // point at sample blocks and desks, so they go too. Dev project only.
+  const { data: sampleBlocks, error: blocksError } = await admin.from("blocks").select("id").eq("is_sample", true);
+  if (blocksError) throw blocksError;
+  if (sampleBlocks.length > 0) {
+    const { error } = await admin
+      .from("found_posts")
+      .delete()
+      .in("block_id", sampleBlocks.map((b) => b.id));
+    if (error) throw error;
+  }
   for (const table of ["found_posts", "desks", "blocks"] as const) {
     const { error } = await admin.from(table).delete().eq("is_sample", true);
     if (error) throw error;
