@@ -75,3 +75,38 @@ export function claimPauseEnds(now: Date): Date {
 export function isClaimPaused(pausedUntil: string | Date | null, now: Date): boolean {
   return pausedUntil !== null && new Date(pausedUntil).getTime() > now.getTime();
 }
+
+// Return points (rules R1, R3). The database function confirm_return applies the same numbers.
+
+/** An owner-confirmed return earns the finder this many points (R1). */
+export const RETURN_POINTS = 10;
+/** Between the same two people, only the first rewarded return in this many days earns points (R3). */
+export const RETURN_PAIR_WINDOW_DAYS = 30;
+
+/** An earlier return, as confirm_return sees it. */
+export type EarlierReturn = {
+  finderId: string | null;
+  ownerId: string | null;
+  confirmedAt: string | Date | null;
+  pointsGiven: number;
+};
+
+/**
+ * Points for a return the owner confirms now: 10, or 0 when the same two
+ * people (either way round) already had a rewarded return in the last 30 days.
+ * Posting, claiming and unconfirmed returns never reach this (they earn 0).
+ */
+export function pointsForReturn(
+  pair: { finderId: string; ownerId: string },
+  earlier: EarlierReturn[],
+  now: Date,
+): number {
+  const since = now.getTime() - RETURN_PAIR_WINDOW_DAYS * DAY_MS;
+  const samePair = (r: EarlierReturn) =>
+    (r.finderId === pair.finderId && r.ownerId === pair.ownerId) ||
+    (r.finderId === pair.ownerId && r.ownerId === pair.finderId);
+  const rewardedRecently = earlier.some(
+    (r) => samePair(r) && r.pointsGiven > 0 && r.confirmedAt !== null && new Date(r.confirmedAt).getTime() > since,
+  );
+  return rewardedRecently ? 0 : RETURN_POINTS;
+}

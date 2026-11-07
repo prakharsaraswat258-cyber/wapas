@@ -69,6 +69,32 @@ export type Database = {
         }
         Relationships: []
       }
+      badges: {
+        Row: {
+          earned_at: string
+          level: number
+          person_id: string
+        }
+        Insert: {
+          earned_at?: string
+          level: number
+          person_id: string
+        }
+        Update: {
+          earned_at?: string
+          level?: number
+          person_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "badges_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       blocks: {
         Row: {
           active: boolean
@@ -363,6 +389,44 @@ export type Database = {
           },
         ]
       }
+      founder_alerts: {
+        Row: {
+          created_at: string
+          emailed_at: string | null
+          found_post_id: string | null
+          id: string
+          kind: string
+          meta: Json
+          resolved_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          emailed_at?: string | null
+          found_post_id?: string | null
+          id?: string
+          kind: string
+          meta?: Json
+          resolved_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          emailed_at?: string | null
+          found_post_id?: string | null
+          id?: string
+          kind?: string
+          meta?: Json
+          resolved_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "founder_alerts_found_post_id_fkey"
+            columns: ["found_post_id"]
+            isOneToOne: false
+            referencedRelation: "found_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           body: string
@@ -491,6 +555,83 @@ export type Database = {
         }
         Relationships: []
       }
+      returns: {
+        Row: {
+          badge_level: number | null
+          claim_id: string | null
+          disputed: boolean
+          finder_id: string | null
+          found_post_id: string | null
+          id: string
+          marked_at: string
+          marked_by: string
+          owner_confirmed_at: string | null
+          owner_id: string | null
+          points_given: number
+          removed_at: string | null
+          thank_you: string | null
+        }
+        Insert: {
+          badge_level?: number | null
+          claim_id?: string | null
+          disputed?: boolean
+          finder_id?: string | null
+          found_post_id?: string | null
+          id?: string
+          marked_at?: string
+          marked_by: string
+          owner_confirmed_at?: string | null
+          owner_id?: string | null
+          points_given?: number
+          removed_at?: string | null
+          thank_you?: string | null
+        }
+        Update: {
+          badge_level?: number | null
+          claim_id?: string | null
+          disputed?: boolean
+          finder_id?: string | null
+          found_post_id?: string | null
+          id?: string
+          marked_at?: string
+          marked_by?: string
+          owner_confirmed_at?: string | null
+          owner_id?: string | null
+          points_given?: number
+          removed_at?: string | null
+          thank_you?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "returns_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: true
+            referencedRelation: "claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "returns_finder_id_fkey"
+            columns: ["finder_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "returns_found_post_id_fkey"
+            columns: ["found_post_id"]
+            isOneToOne: true
+            referencedRelation: "found_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "returns_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       public_found_posts: {
@@ -521,6 +662,15 @@ export type Database = {
         Args: { p_claim_id: string; p_question: string }
         Returns: undefined
       }
+      confirm_return: {
+        Args: { p_claim_id: string }
+        Returns: {
+          badge_level: number
+          outcome: string
+          points_given: number
+          return_id: string
+        }[]
+      }
       create_found_post: {
         Args: {
           p_answer: string
@@ -539,6 +689,7 @@ export type Database = {
           post_short_id: string
         }[]
       }
+      dispute_return: { Args: { p_claim_id: string }; Returns: undefined }
       get_chat: {
         Args: { p_claim_id: string }
         Returns: {
@@ -618,8 +769,22 @@ export type Database = {
           status: string
         }[]
       }
+      get_return_count: { Args: never; Returns: number }
       mark_chat_read: { Args: { p_claim_id: string }; Returns: undefined }
+      mark_returned: {
+        Args: { p_claim_id: string }
+        Returns: {
+          badge_level: number
+          outcome: string
+          points_given: number
+          return_id: string
+        }[]
+      }
       reject_claim: { Args: { p_claim_id: string }; Returns: undefined }
+      send_thank_you: {
+        Args: { p_claim_id: string; p_text: string }
+        Returns: undefined
+      }
       submit_claim: {
         Args: { p_answer: string; p_note: string; p_short_id: string }
         Returns: {

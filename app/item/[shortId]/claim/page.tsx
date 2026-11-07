@@ -20,6 +20,9 @@ import { formatDate, timeAgo } from "@/lib/format/time";
 import { getPost, getReferenceData, photoUrl, type Desk, type PublicPost } from "@/lib/found/data";
 import { ID_CARD_SLUG } from "@/lib/found/present";
 import { isOpen } from "@/lib/rules/time";
+import { getReturnForClaim } from "@/lib/returns/data";
+import { handoverState, ownerItemNoun } from "@/lib/returns/rules";
+import { Handover } from "@/components/returns/Handover";
 
 export const metadata: Metadata = { title: "Is it yours? · Wapas", robots: { index: false } };
 
@@ -79,11 +82,25 @@ export default async function ClaimPage({ params }: PageProps<"/item/[shortId]/c
 
   if (standing.kind === "live") {
     const claim = standing.claim;
-    const photo = claim.status === "approved" && isIdCard ? await claimPhotoUrl(claim) : null;
+    const approved = claim.status === "approved";
+    const [photo, handover] = await Promise.all([
+      approved && isIdCard ? claimPhotoUrl(claim) : Promise.resolve(null),
+      approved ? getReturnForClaim(claim.id) : Promise.resolve(null),
+    ]);
     return (
       <Shell shortId={shortId}>
         {summary}
         <MyClaimStatus claim={claim} isIdCard={isIdCard} photo={photo} />
+        {approved && (
+          <Handover
+            claimId={claim.id}
+            role="owner"
+            otherName={claim.finder_first_name}
+            myName={account.profile!.first_name ?? "you"}
+            itemNoun={ownerItemNoun(category.slug)}
+            state={handoverState(handover)}
+          />
+        )}
       </Shell>
     );
   }
@@ -247,7 +264,7 @@ function MyClaimStatus({ claim, isIdCard, photo }: { claim: MyClaim; isIdCard: b
 
       {approved && (
         <div className="mt-3 flex flex-col gap-3">
-          <p className="text-ink">Next: agree where and when to meet.</p>
+          {claim.post_status !== "returned" && <p className="text-ink">Next: agree where and when to meet.</p>}
           <ChatLink claimId={claim.id} name={finder} className="self-start" />
           {isIdCard && (
             <>

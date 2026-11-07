@@ -12,17 +12,20 @@ import { getMyClaims } from "@/lib/claims/data";
 import { isProfileComplete } from "@/lib/auth/profile";
 import { getReferenceData } from "@/lib/found/data";
 import { getMyPosts } from "@/lib/found/mine";
+import { getMyPoints } from "@/lib/returns/data";
+import { PointsTab } from "@/components/me/PointsTab";
 
 export const metadata: Metadata = { title: "Me · Wapas" };
 
 const tabs = [
   { id: "found", label: "Found by me", href: "/me" },
   { id: "claims", label: "My claims", href: "/me?tab=claims" },
+  { id: "points", label: "Points & badges", href: "/me?tab=points" },
 ] as const;
 
 export default async function Page({ searchParams }: PageProps<"/me">) {
   const { tab: tabParam } = await searchParams;
-  const tab = tabParam === "claims" ? "claims" : "found";
+  const tab = tabParam === "claims" ? "claims" : tabParam === "points" ? "points" : "found";
   const account = await getAccount();
   if (!account || !isProfileComplete(account.profile)) {
     return (
@@ -35,11 +38,12 @@ export default async function Page({ searchParams }: PageProps<"/me">) {
     );
   }
 
-  const [posts, claims, chats, { blocks, categories, desks }] = await Promise.all([
+  const [posts, claims, chats, { blocks, categories, desks }, points] = await Promise.all([
     tab === "found" ? getMyPosts(account.id) : Promise.resolve([]),
     tab === "claims" ? getMyClaims() : Promise.resolve([]),
     getMyChats(),
     getReferenceData(),
+    tab === "points" ? getMyPoints(account.id) : Promise.resolve(null),
   ]);
   // Open chats (approved claims), so each row can link straight to its chat.
   const chatByClaim = new Map(chats.filter((c) => !c.is_finder).map((c) => [c.claim_id, c]));
@@ -64,7 +68,7 @@ export default async function Page({ searchParams }: PageProps<"/me">) {
             key={t.id}
             href={t.href}
             aria-current={tab === t.id ? "page" : undefined}
-            className={`flex min-h-11 flex-1 items-center justify-center rounded-pill px-3 font-bold ${
+            className={`flex min-h-11 flex-auto items-center justify-center rounded-pill px-3 text-small font-bold whitespace-nowrap ${
               tab === t.id ? "bg-teal text-white" : "text-teal"
             }`}
           >
@@ -73,7 +77,9 @@ export default async function Page({ searchParams }: PageProps<"/me">) {
         ))}
       </nav>
 
-      {tab === "claims" ? (
+      {tab === "points" && points ? (
+        <PointsTab data={points} blocks={blocks} categories={categories} />
+      ) : tab === "claims" ? (
         <>
           <h2 className="mt-6 font-display text-h2 font-bold text-ink">My claims</h2>
           {claims.length === 0 ? (

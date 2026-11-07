@@ -16,7 +16,7 @@ const anon = createClient<Database>(requireEnv('NEXT_PUBLIC_SUPABASE_URL'), requ
   global: { fetch: fetchWithRetry },
 })
 
-const PUBLIC_TABLES = ['profiles', 'blocks', 'desks', 'categories', 'found_posts', 'found_post_secrets', 'activity_log', 'claims', 'notifications', 'messages'] as const
+const PUBLIC_TABLES = ['profiles', 'blocks', 'desks', 'categories', 'found_posts', 'found_post_secrets', 'activity_log', 'claims', 'notifications', 'messages', 'returns', 'badges', 'founder_alerts'] as const
 
 const tag = `rls-${Date.now().toString(36)}`
 const ids = {} as {
@@ -168,6 +168,9 @@ describe('anon writes', () => {
       claims: { found_post_id: '00000000-0000-0000-0000-000000000000', claimant_id: '00000000-0000-0000-0000-000000000000', answer: 'sneaky', attempt: 1 },
       notifications: { user_id: '00000000-0000-0000-0000-000000000000', type: 'sneaky', title: 'Sneaky', body: 'Sneaky', link: '/' },
       messages: { claim_id: '00000000-0000-0000-0000-000000000000', body: 'Sneaky' },
+      returns: { marked_by: 'owner', owner_confirmed_at: new Date().toISOString() },
+      badges: { person_id: '00000000-0000-0000-0000-000000000000', level: 1 },
+      founder_alerts: { kind: 'sneaky' },
     }
     for (const table of PUBLIC_TABLES) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

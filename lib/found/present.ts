@@ -65,7 +65,7 @@ export function myStatusLine(status: string, deskName: string | null): string {
     case "returned":
       return "Returned";
     case "returned_unconfirmed":
-      return "Returned, waiting for the owner to confirm";
+      return "Closed: returned, not confirmed by the owner";
     case "hidden":
       return "Hidden by a moderator";
     default:

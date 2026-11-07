@@ -18,6 +18,9 @@ import { nearestDesk } from "@/lib/desks";
 import { getReferenceData, photoUrl, type Block, type Category, type Desk } from "@/lib/found/data";
 import { myPhotoUrl } from "@/lib/found/mine";
 import { ID_CARD_SLUG, myStatusLine, statusLine } from "@/lib/found/present";
+import { getReturnForClaim } from "@/lib/returns/data";
+import { handoverKey, handoverState, ownerItemNoun } from "@/lib/returns/rules";
+import { Handover } from "@/components/returns/Handover";
 
 export const metadata: Metadata = { title: "Chat · Wapas", robots: { index: false } };
 
@@ -49,9 +52,10 @@ export default async function Page({ params }: PageProps<"/chat/[claimId]">) {
   const open = isChatOpen(chat.claim_status, chat.post_status);
   const back = chat.is_finder ? { href: `/me/found/${chat.short_id}`, label: "Your post" } : { href: "/me?tab=claims", label: "My claims" };
 
-  const [messages, photos] = await Promise.all([
+  const [messages, photos, handover] = await Promise.all([
     open ? getMessages(chat.claim_id) : Promise.resolve([]),
     chatPhotos(chat, isIdCard),
+    open ? getReturnForClaim(chat.claim_id) : Promise.resolve(null),
   ]);
   if (open) {
     await logActivity(account.id, "chat_opened", { claim_id: chat.claim_id }, { type: "found_post", id: chat.found_post_id });
@@ -66,11 +70,23 @@ export default async function Page({ params }: PageProps<"/chat/[claimId]">) {
 
       <ChatHeader chat={chat} block={block} category={category} isIdCard={isIdCard} photos={photos} />
 
+      {open && (
+        <Handover
+          claimId={chat.claim_id}
+          role={chat.is_finder ? "finder" : "owner"}
+          otherName={chat.other_first_name}
+          myName={account.profile!.first_name ?? "you"}
+          itemNoun={ownerItemNoun(category?.slug)}
+          state={handoverState(handover)}
+        />
+      )}
+
       {open ? (
         <ChatRoom
           claimId={chat.claim_id}
           myId={account.id}
           otherName={chat.other_first_name}
+          handoverKey={handoverKey(handover)}
           initialMessages={messages}
           quickReplies={quickReplies({
             blockName: block?.name ?? "Block",
@@ -138,8 +154,6 @@ function ChatHeader({
             <span>{title}</span>
           </p>
         </div>
-        {/* Phase 07 puts "Mark returned" here. */}
-        <div data-slot="handover" className="shrink-0" />
       </div>
 
       {isIdCard && photos.full && (

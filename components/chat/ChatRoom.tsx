@@ -19,6 +19,7 @@ import {
   type ChatMessage,
 } from "@/lib/chat/rules";
 import { messageTime } from "@/lib/format/time";
+import { RETURN_COLUMNS, handoverKey as keyOf } from "@/lib/returns/rules";
 
 const COLUMNS = "id, sender_id, body, created_at, read_at";
 const JOIN_TRIES = 3;
@@ -51,12 +52,15 @@ export function ChatRoom({
   claimId,
   myId,
   otherName,
+  handoverKey,
   initialMessages,
   quickReplies,
 }: {
   claimId: string;
   myId: string;
   otherName: string;
+  /** The handover as the page was drawn. When the database has moved on, the page is redrawn. */
+  handoverKey: string;
   initialMessages: ChatMessage[];
   quickReplies: string[];
 }) {
@@ -71,6 +75,11 @@ export function ChatRoom({
   const listEnd = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const markingRead = useRef(false);
+  // A ref, so a redraw with a new handover doesn't rejoin the Realtime channel.
+  const shownHandover = useRef(handoverKey);
+  useEffect(() => {
+    shownHandover.current = handoverKey;
+  }, [handoverKey]);
 
   const safetyKey = `wapas:chat-safety-dismissed:${claimId}`;
   const phoneKey = `wapas:chat-phone-tip:${claimId}`;
@@ -94,13 +103,13 @@ export function ChatRoom({
       router.refresh();
       return;
     }
-    const { data } = await supabase
-      .from("messages")
-      .select(COLUMNS)
-      .eq("claim_id", claimId)
-      .order("created_at", { ascending: false })
-      .limit(200);
+    const [{ data }, { data: handover }] = await Promise.all([
+      supabase.from("messages").select(COLUMNS).eq("claim_id", claimId).order("created_at", { ascending: false }).limit(200),
+      supabase.from("returns").select(RETURN_COLUMNS).eq("claim_id", claimId).maybeSingle(),
+    ]);
     if (data) merge(data);
+    // The other side marked it returned, confirmed or said thanks: redraw the handover.
+    if (keyOf(handover ?? null) !== shownHandover.current) router.refresh();
   }, [supabase, claimId, merge, router]);
 
   // Realtime: private channel, so the policy on realtime.messages decides who may listen.
@@ -122,6 +131,8 @@ export function ChatRoom({
         .channel(`chat:${claimId}`, { config: { private: true } })
         .on("broadcast", { event: "INSERT" }, onChange)
         .on("broadcast", { event: "UPDATE" }, onChange)
+        // A change to the handover (returns_broadcast): redraw the page around the chat.
+        .on("broadcast", { event: "handover" }, () => router.refresh())
         .subscribe((status) => {
           if (cancelled) return;
           setLive(status === "SUBSCRIBED");
@@ -145,7 +156,7 @@ export function ChatRoom({
       window.clearTimeout(retry);
       if (channel) void supabase.removeChannel(channel);
     };
-  }, [supabase, claimId, merge, refresh]);
+  }, [supabase, claimId, merge, refresh, router]);
 
   // Fallback: refresh every 10 s while realtime is down and the chat is on screen.
   useEffect(() => {

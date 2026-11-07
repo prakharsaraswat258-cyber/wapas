@@ -17,6 +17,9 @@ import { getMyPost, myPhotoUrl } from "@/lib/found/mine";
 import { isHandover } from "@/lib/found/post-rules";
 import { ID_CARD_SLUG, myStatusLine } from "@/lib/found/present";
 import { isOpen, isOpenStatus } from "@/lib/rules/time";
+import { getReturnForClaim } from "@/lib/returns/data";
+import { handoverState, ownerItemNoun } from "@/lib/returns/rules";
+import { Handover } from "@/components/returns/Handover";
 
 export const metadata: Metadata = { title: "Your found item · Wapas", robots: { index: false } };
 
@@ -42,10 +45,14 @@ export default async function Page({ params }: PageProps<"/me/found/[shortId]">)
   if (!mine) notFound();
   const { post, answer } = mine;
   const reviewing = post.status === "with_finder" || post.status === "claimed";
+  // Claimed or returned: the approved claim's handover (Mark returned, B-2).
+  const handingOver = post.status === "claimed" || post.status === "returned";
   const [{ blocks, categories, desks }, claims] = await Promise.all([
     getReferenceData(),
-    reviewing ? getClaimsOnMyPost(post.id) : Promise.resolve([]),
+    reviewing || handingOver ? getClaimsOnMyPost(post.id) : Promise.resolve([]),
   ]);
+  const approved = handingOver ? (claims.find((c) => c.status === "approved") ?? null) : null;
+  const handover = approved ? await getReturnForClaim(approved.id) : null;
   const block = blocks.find((b) => b.id === post.block_id) ?? null;
   const category = categories.find((c) => c.id === post.category_id) ?? null;
   const desk = desks.find((d) => d.id === post.desk_id) ?? null;
@@ -125,6 +132,20 @@ export default async function Page({ params }: PageProps<"/me/found/[shortId]">)
         <p className="mt-3 text-small text-stone">Only you can see the answer. People claiming it never do.</p>
       </section>
 
+      {approved && post.status === "returned" && (
+        <section aria-label="Returned" className="mt-6">
+          <Handover
+            claimId={approved.id}
+            role="finder"
+            otherName={approved.claimant_first_name}
+            myName={account.profile!.first_name ?? "you"}
+            itemNoun={ownerItemNoun(category?.slug)}
+            state={handoverState(handover)}
+            chatHref={`/chat/${approved.id}`}
+          />
+        </section>
+      )}
+
       {reviewing && (
         <ReviewClaims
           postId={post.id}
@@ -136,6 +157,17 @@ export default async function Page({ params }: PageProps<"/me/found/[shortId]">)
           deskName={open ? (handoverDesk?.name ?? null) : null}
           closesOn={formatDate(post.closes_at)}
           timeAgoById={Object.fromEntries(claims.map((c) => [c.id, timeAgo(c.created_at, now)]))}
+        />
+      )}
+
+      {approved && post.status === "claimed" && (
+        <Handover
+          claimId={approved.id}
+          role="finder"
+          otherName={approved.claimant_first_name}
+          myName={account.profile!.first_name ?? "you"}
+          itemNoun={ownerItemNoun(category?.slug)}
+          state={handoverState(handover)}
         />
       )}
 

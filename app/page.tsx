@@ -6,6 +6,9 @@ import { DeskCard } from "@/components/found/DeskCard";
 import { FoundCard } from "@/components/found/FoundCard";
 import { PostItLink } from "@/components/found/PostItLink";
 import { getRecentFeed, getReferenceData } from "@/lib/found/data";
+import { getReturnCount } from "@/lib/returns/data";
+import { returnCountLine } from "@/lib/returns/rules";
+import { CircleCheck } from "lucide-react";
 
 function param(value: string | string[] | undefined) {
   return typeof value === "string" ? value : undefined;
@@ -26,7 +29,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const { blocks, categories, desks } = await getReferenceData();
   const block = blocks.find((b) => b.slug === param(params.block));
   const category = categories.find((c) => c.slug === param(params.category));
-  const posts = await getRecentFeed(now, { blockId: block?.id, categoryId: category?.id });
+  const [posts, returnCount] = await Promise.all([
+    getRecentFeed(now, { blockId: block?.id, categoryId: category?.id }),
+    getReturnCount(),
+  ]);
+  const countLine = returnCountLine(returnCount ?? 0);
 
   const blockById = new Map(blocks.map((b) => [b.id, b]));
   const categoryById = new Map(categories.map((c) => [c.id, c]));
@@ -49,8 +56,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     })),
   ];
 
-  // Promise 5: the return count appears only once owner-confirmed returns exist
-  // (the returns table arrives in phase 07). Until then there is no line at all.
 
   // "Something else" reads badly as "No something else", so it gets its own words.
   const emptyWhat = !category ? "found items" : category.slug === "other" ? "other items" : category.name.toLowerCase();
@@ -59,6 +64,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   return (
     <section className="px-side pt-4 pb-10">
+      {/* Promise 5: owner-confirmed returns only, the real number, no line at all for 0. */}
+      {countLine && (
+        <p data-testid="return-count" className="mb-2 flex items-center gap-2 font-bold text-teal">
+          <CircleCheck className="size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          {countLine}
+        </p>
+      )}
       <p className="text-stone">Found something on campus? Post it in a minute. Lost something? Look here first.</p>
 
       <div className="mt-4 flex flex-col gap-2">
