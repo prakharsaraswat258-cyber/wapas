@@ -45,6 +45,11 @@ export type ClaimOnMyPost = {
   attempt: number;
   created_at: string;
   decided_at: string | null;
+  /**
+   * The claimant's private lost-report description, only when the report and
+   * its text were written before the post ("Written before they saw your photo").
+   */
+  written_before: string | null;
 };
 
 export type ClaimQuestion = {

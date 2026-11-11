@@ -5,6 +5,7 @@ import { getAccount } from "@/lib/auth/account";
 import { isProfileComplete } from "@/lib/auth/profile";
 import { isHandover, type Handover } from "@/lib/found/post-rules";
 import { PHOTO_BUCKET } from "@/lib/found/data";
+import { pushAfterResponse } from "@/lib/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -33,7 +34,7 @@ export type PublishInput = {
 };
 
 export type PublishResult =
-  | { ok: true; shortId: string; firstName: string }
+  | { ok: true; shortId: string; firstName: string; toldPeople: number }
   | { ok: false; reason: "signed_out" | "banned" | "invalid" | "failed"; error: string };
 
 const asText = (value: unknown) => (typeof value === "string" ? value : "");
@@ -104,7 +105,13 @@ export async function publishFoundPost(input: PublishInput): Promise<PublishResu
   }
   if (!shortId) return { ok: false, reason: "failed", error: "That didn't post. Try again." };
 
-  return { ok: true, shortId, firstName: account.profile!.first_name! };
+  // Rule L4: the database matched the post to open lost reports as it went in
+  // and wrote an alert for each owner. Push those now, and tell the finder how many.
+  pushAfterResponse();
+  const { data: told, error: toldError } = await supabase.rpc("count_post_matches", { p_post_id: input.postId });
+  if (toldError) console.error("count_post_matches failed:", toldError.code, toldError.message);
+
+  return { ok: true, shortId, firstName: account.profile!.first_name!, toldPeople: told ?? 0 };
 }
 
 /** Backstop for rule PO2: once posted, a private (ID-card) photo has no copy in the public bucket. */

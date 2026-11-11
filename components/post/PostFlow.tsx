@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Timer } from "lucide-react";
 import { finishPostTimer, publishFoundPost } from "@/app/found/new/actions";
+import { countLostNear } from "@/app/lost/actions";
 import { useSignInSheet } from "@/components/auth/useSignInSheet";
 import { nearestDesk } from "@/lib/desks";
 import type { Block, Desk, PostingCategory } from "@/lib/found/data";
@@ -11,6 +12,7 @@ import { clearDraft, loadDraft, saveDraft } from "@/lib/found/draft-store";
 import { getRecentBlocks, hasPostedBefore, markPosted, orderByRecent, rememberBlock } from "@/lib/found/local-prefs";
 import { canPost, isIdCard, missingForPost, type Handover } from "@/lib/found/post-rules";
 import { shareTitle, whatsappShareUrl } from "@/lib/found/present";
+import { lookingHint, toldLine } from "@/lib/lost/present";
 import type { ProcessedPhoto } from "@/lib/photo/process";
 import {
   clockLabel,
@@ -44,6 +46,7 @@ type Posted = {
   deskName: string | null;
   blockName: string;
   categoryName: string;
+  toldLine: string | null;
 };
 type Step = "starting" | "photo" | "details" | "posted";
 
@@ -106,6 +109,8 @@ export function PostFlow({
   const [firstTime, setFirstTime] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const [clockMs, setClockMs] = useState(0);
+  /** Rule L4: people looking for this kind of thing near the chosen block (a count only). */
+  const [looking, setLooking] = useState<{ key: string; count: number } | null>(null);
 
   const timer = useRef<PostTimer | null>(null);
   const stopped = useRef(false);
@@ -278,6 +283,26 @@ export function PostFlow({
   );
   const missing = missingForPost(fieldsFor({ ...details, photo }));
 
+  // The live hint: once a category and block are picked, ask how many people are looking.
+  const lookingKey = details.categoryId && details.blockId ? `${details.categoryId}:${details.blockId}` : null;
+  useEffect(() => {
+    if (!details.categoryId || !details.blockId) return;
+    const key = `${details.categoryId}:${details.blockId}`;
+    let live = true;
+    countLostNear(details.categoryId, details.blockId)
+      .then((count) => {
+        if (live) setLooking({ key, count });
+      })
+      .catch(() => {
+        // Offline: no hint. It's a nice-to-have, never in the way of posting.
+      });
+    return () => {
+      live = false;
+    };
+  }, [details.categoryId, details.blockId]);
+  const hint =
+    looking && looking.key === lookingKey && category && block ? lookingHint(looking.count, category, block.name) : null;
+
   // ---------------------------------------------------------------------------
   // Actions
   // ---------------------------------------------------------------------------
@@ -430,6 +455,7 @@ export function PostFlow({
         deskName: desk?.name ?? null,
         blockName: b.name,
         categoryName: categories.find((c) => c.id === v.categoryId)?.name ?? "Item",
+        toldLine: toldLine(result.toldPeople, { slug: fields.categorySlug ?? "other" }),
       });
       setStep("posted");
       setPhase("idle");
@@ -459,6 +485,7 @@ export function PostFlow({
           `${siteUrl}/item/${posted.shortId}`,
         )}
         itemPath={`/item/${posted.shortId}`}
+        toldLine={posted.toldLine}
       />
     );
   }
@@ -507,6 +534,7 @@ export function PostFlow({
           securityDesk={securityDesk}
           thumbUrl={photo?.thumbUrl ?? null}
           missing={missing}
+          lookingHint={hint}
           phase={phase}
           error={error}
           onRetake={() => setStep("photo")}

@@ -219,6 +219,13 @@ export type Database = {
             referencedRelation: "found_posts"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "claims_lost_report_id_fkey"
+            columns: ["lost_report_id"]
+            isOneToOne: false
+            referencedRelation: "lost_reports"
+            referencedColumns: ["id"]
+          },
         ]
       }
       desks: {
@@ -444,6 +451,138 @@ export type Database = {
             columns: ["found_post_id"]
             isOneToOne: false
             referencedRelation: "found_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lost_report_blocks: {
+        Row: {
+          block_id: string
+          lost_report_id: string
+        }
+        Insert: {
+          block_id: string
+          lost_report_id: string
+        }
+        Update: {
+          block_id?: string
+          lost_report_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lost_report_blocks_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: false
+            referencedRelation: "blocks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lost_report_blocks_lost_report_id_fkey"
+            columns: ["lost_report_id"]
+            isOneToOne: false
+            referencedRelation: "lost_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lost_reports: {
+        Row: {
+          category_id: string
+          closed_at: string | null
+          created_at: string
+          description: string | null
+          description_updated_at: string | null
+          expires_at: string
+          id: string
+          lost_from: string
+          lost_to: string
+          owner_id: string
+          reminded_at: string | null
+          status: string
+        }
+        Insert: {
+          category_id: string
+          closed_at?: string | null
+          created_at?: string
+          description?: string | null
+          description_updated_at?: string | null
+          expires_at?: string
+          id?: string
+          lost_from: string
+          lost_to: string
+          owner_id: string
+          reminded_at?: string | null
+          status?: string
+        }
+        Update: {
+          category_id?: string
+          closed_at?: string | null
+          created_at?: string
+          description?: string | null
+          description_updated_at?: string | null
+          expires_at?: string
+          id?: string
+          lost_from?: string
+          lost_to?: string
+          owner_id?: string
+          reminded_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lost_reports_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lost_reports_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      matches: {
+        Row: {
+          created_at: string
+          dismissed_by_owner: boolean
+          found_post_id: string
+          id: string
+          lost_report_id: string
+          notified_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          dismissed_by_owner?: boolean
+          found_post_id: string
+          id?: string
+          lost_report_id: string
+          notified_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          dismissed_by_owner?: boolean
+          found_post_id?: string
+          id?: string
+          lost_report_id?: string
+          notified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matches_found_post_id_fkey"
+            columns: ["found_post_id"]
+            isOneToOne: false
+            referencedRelation: "found_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matches_lost_report_id_fkey"
+            columns: ["lost_report_id"]
+            isOneToOne: false
+            referencedRelation: "lost_reports"
             referencedColumns: ["id"]
           },
         ]
@@ -721,6 +860,10 @@ export type Database = {
         Args: { p_claim_id: string; p_question: string }
         Returns: undefined
       }
+      close_lost_report: {
+        Args: { p_report_id: string; p_status: string }
+        Returns: undefined
+      }
       confirm_return: {
         Args: { p_claim_id: string }
         Returns: {
@@ -730,6 +873,11 @@ export type Database = {
           return_id: string
         }[]
       }
+      count_lost_near: {
+        Args: { p_block_id: string; p_category_id: string }
+        Returns: number
+      }
+      count_post_matches: { Args: { p_post_id: string }; Returns: number }
       create_found_post: {
         Args: {
           p_answer: string
@@ -747,6 +895,10 @@ export type Database = {
           post_id: string
           post_short_id: string
         }[]
+      }
+      dismiss_match: {
+        Args: { p_report_id: string; p_short_id: string }
+        Returns: undefined
       }
       dispute_return: { Args: { p_claim_id: string }; Returns: undefined }
       get_chat: {
@@ -774,6 +926,16 @@ export type Database = {
           is_id_card: boolean
           is_own: boolean
           question: string
+        }[]
+      }
+      get_looking_for: {
+        Args: never
+        Returns: {
+          block_id: string
+          category_id: string
+          lost_from: string
+          lost_to: string
+          people: number
         }[]
       }
       get_my_chats: {
@@ -813,6 +975,24 @@ export type Database = {
           thumb_path: string
         }[]
       }
+      get_my_lost_matches: {
+        Args: never
+        Returns: {
+          block_id: string
+          category_id: string
+          closes_at: string
+          created_at: string
+          desk_id: string
+          found_at: string
+          id_initial: string
+          lost_report_id: string
+          photo_path: string
+          room_spot: string
+          short_id: string
+          status: string
+          thumb_path: string
+        }[]
+      }
       get_post_claims: {
         Args: { p_post_id: string }
         Returns: {
@@ -826,6 +1006,7 @@ export type Database = {
           id: string
           note: string
           status: string
+          written_before: string
         }[]
       }
       get_return_count: { Args: never; Returns: number }
@@ -840,6 +1021,42 @@ export type Database = {
         }[]
       }
       reject_claim: { Args: { p_claim_id: string }; Returns: undefined }
+      save_lost_report: {
+        Args: {
+          p_block_ids: string[]
+          p_category_id: string
+          p_description: string
+          p_lost_from: string
+          p_lost_to: string
+        }
+        Returns: {
+          matches: number
+          outcome: string
+          report_id: string
+        }[]
+      }
+      search_found_posts: {
+        Args: {
+          p_block_ids: string[]
+          p_category_id: string
+          p_lost_from: string
+          p_lost_to: string
+        }
+        Returns: {
+          block_id: string
+          category_id: string
+          closes_at: string
+          created_at: string
+          desk_id: string
+          found_at: string
+          id_initial: string
+          photo_path: string
+          room_spot: string
+          short_id: string
+          status: string
+          thumb_path: string
+        }[]
+      }
       send_thank_you: {
         Args: { p_claim_id: string; p_text: string }
         Returns: undefined
@@ -862,6 +1079,16 @@ export type Database = {
           p_status: string
         }
         Returns: undefined
+      }
+      update_lost_report: {
+        Args: {
+          p_block_ids: string[]
+          p_description: string
+          p_lost_from: string
+          p_lost_to: string
+          p_report_id: string
+        }
+        Returns: number
       }
       withdraw_claim: { Args: { p_claim_id: string }; Returns: undefined }
     }

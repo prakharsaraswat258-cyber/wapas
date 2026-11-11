@@ -159,3 +159,100 @@ export function nextKolkataMidnight(now: Date): Date {
 export function isEmailPaused(pausedUntil: string | Date | null, now: Date): boolean {
   return pausedUntil !== null && new Date(pausedUntil).getTime() > now.getTime();
 }
+
+// ---------------------------------------------------------------------------
+// Lost reports (rules L1, L3, L7, D4). Days are Kolkata calendar days written
+// "YYYY-MM-DD". The database uses the same rules (private.lost_window_fits,
+// private.check_lost_input, private.search_found_posts).
+// ---------------------------------------------------------------------------
+
+/** A lost report reaches back at most this many days (L1). */
+export const LOST_DAYS_BACK = 14;
+/** An item found up to this many days after the last lost day still matches (L3). */
+export const LOST_WINDOW_GRACE_DAYS = 2;
+/** Lost reports expire after this many days (L7). */
+export const LOST_REPORT_DAYS = 30;
+/** Search results posted this many days ago or more are "older, may have moved" (D4). */
+export const OLDER_RESULT_DAYS = 8;
+/** Older results go back this far (D4). */
+export const OLDER_RESULT_MAX_DAYS = 60;
+
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Whether a string is a real calendar day "YYYY-MM-DD". */
+export function isDayKey(value: unknown): value is string {
+  if (typeof value !== "string" || !DAY_KEY.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+/** The Kolkata calendar day of an instant, "YYYY-MM-DD". */
+export function kolkataDayKey(at: string | Date): string {
+  const local = new Date(new Date(at).getTime() + KOLKATA_OFFSET_MS);
+  return local.toISOString().slice(0, 10);
+}
+
+/** A day key moved by whole days. */
+export function addDays(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** Whole days from one day key to another (positive when `to` is later). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+}
+
+/** L3, time part: found on a Kolkata day from lostFrom to lostTo + 2 days. */
+export function isWithinLostWindow(foundAt: string | Date, lostFrom: string, lostTo: string): boolean {
+  const day = kolkataDayKey(foundAt);
+  return day >= lostFrom && day <= addDays(lostTo, LOST_WINDOW_GRACE_DAYS);
+}
+
+/** The days a lost report may name (L1): from 14 days before the anchor day up to today. */
+export function lostDayBounds(now: Date, anchor: Date = now): { min: string; max: string } {
+  return { min: addDays(kolkataDayKey(anchor), -LOST_DAYS_BACK), max: kolkataDayKey(now) };
+}
+
+export type LostWhen = "today" | "yesterday" | "week";
+
+/** The quick "roughly when" choices as day ranges. "This week" is the last 7 days. */
+export function lostRangeFor(when: LostWhen, now: Date): { from: string; to: string } {
+  const today = kolkataDayKey(now);
+  if (when === "today") return { from: today, to: today };
+  if (when === "yesterday") {
+    const y = addDays(today, -1);
+    return { from: y, to: y };
+  }
+  return { from: addDays(today, -6), to: today };
+}
+
+/** Problems with a day range, or null when it's fine (L1). Same checks as the database. */
+export function lostRangeProblem(
+  from: string,
+  to: string,
+  now: Date,
+  anchor: Date = now,
+): string | null {
+  if (!isDayKey(from) || !isDayKey(to)) return "Say roughly when you lost it.";
+  if (from > to) return "The first day should come before the last.";
+  const { min, max } = lostDayBounds(now, anchor);
+  if (to > max) return "Pick days that have already happened.";
+  if (from < min) return `Pick days in the last ${LOST_DAYS_BACK} days.`;
+  if (daysBetween(from, to) > LOST_DAYS_BACK) return `Pick ${LOST_DAYS_BACK + 1} days or fewer.`;
+  return null;
+}
+
+/** When a lost report made at createdAt expires (L7). */
+export function lostReportExpiresAt(createdAt: Date): Date {
+  return new Date(createdAt.getTime() + LOST_REPORT_DAYS * DAY_MS);
+}
+
+/** D4: a search result posted 8 or more days ago is shown below, tagged "may have moved". */
+export function isOlderResult(createdAt: string | Date, now: Date): boolean {
+  return now.getTime() - new Date(createdAt).getTime() >= OLDER_RESULT_DAYS * DAY_MS;
+}
+
+/** Whole days since a post was made, for "Posted N days ago". */
+export function daysSince(createdAt: string | Date, now: Date): number {
+  return Math.floor((now.getTime() - new Date(createdAt).getTime()) / DAY_MS);
+}

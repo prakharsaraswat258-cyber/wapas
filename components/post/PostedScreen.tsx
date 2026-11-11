@@ -15,6 +15,7 @@ export function PostedScreen({
   blockName,
   shareUrl,
   itemPath,
+  toldLine,
 }: {
   seconds: number;
   firstName: string;
@@ -24,6 +25,8 @@ export function PostedScreen({
   blockName: string;
   shareUrl: string;
   itemPath: string;
+  /** "We've told 1 person who lost a bottle near here." (rule L4); null when nobody. */
+  toldLine: string | null;
 }) {
   const next =
     status === "at_desk" && deskName
@@ -41,6 +44,11 @@ export function PostedScreen({
       <p className="mt-2 font-display text-h2 font-bold text-ink">Thank you, {firstName}.</p>
       {signedInDuringPost && <p className="mt-1 text-small text-stone">Timer doesn&apos;t count signing in.</p>}
       <p className="mt-6 text-body text-ink">{next}</p>
+      {toldLine && (
+        <p data-testid="told-line" className="mt-3 rounded-card bg-teal px-4 py-3 font-bold text-white">
+          {toldLine}
+        </p>
+      )}
       {status === "with_finder" && (
         <div className="mt-4 empty:hidden">
           <AlertsPrompt line="Turn on alerts so you see claims" />

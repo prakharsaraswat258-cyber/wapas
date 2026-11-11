@@ -120,3 +120,46 @@ export function messageTime(value: string | Date, now: Date): string {
   const date = toDate(value);
   return kolkataDay(date) === kolkataDay(now) ? formatClock(date) : `${formatShortDate(date)}, ${formatClock(date)}`;
 }
+
+// Day-only values ("YYYY-MM-DD", a Kolkata calendar day already) for lost reports.
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function dayKeyParts(day: string) {
+  const date = new Date(`${day}T12:00:00Z`);
+  return { day: date.getUTCDate(), month: MONTHS[date.getUTCMonth()], weekday: WEEKDAYS[date.getUTCDay()] };
+}
+
+function daysAgoOf(day: string, now: Date): number {
+  return Math.round((Date.parse(`${kolkataDay(now)}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / (24 * HOUR_MS));
+}
+
+/** A weekday within the last 6 days ("Mon"), else "3 Nov". */
+function shortDay(day: string, now: Date): string {
+  const ago = daysAgoOf(day, now);
+  const parts = dayKeyParts(day);
+  return ago >= 0 && ago <= 6 ? parts.weekday : `${parts.day} ${parts.month}`;
+}
+
+/**
+ * "Looking for" days: "Today", "Yesterday", "Mon", "3 Nov" for one day;
+ * "Mon–Wed" or "28 Oct–3 Nov" for a range.
+ */
+export function lostDaysLabel(from: string, to: string, now: Date): string {
+  if (from === to) {
+    const ago = daysAgoOf(from, now);
+    if (ago === 0) return "Today";
+    if (ago === 1) return "Yesterday";
+    return shortDay(from, now);
+  }
+  return `${shortDay(from, now)}–${shortDay(to, now)}`;
+}
+
+/** "9 Nov", "9–11 Nov", "30 Oct–2 Nov". */
+export function formatDayRange(from: string, to: string): string {
+  const a = dayKeyParts(from);
+  const b = dayKeyParts(to);
+  if (from === to) return `${a.day} ${a.month}`;
+  if (a.month === b.month) return `${a.day}–${b.day} ${b.month}`;
+  return `${a.day} ${a.month}–${b.day} ${b.month}`;
+}

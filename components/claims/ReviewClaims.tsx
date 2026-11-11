@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { KeyRound, MessageCircleQuestion } from "lucide-react";
+import { History, KeyRound, MessageCircleQuestion } from "lucide-react";
 import { approveClaim, askFollowUp, dropAtNearestDesk, rejectClaim, type ActionResult } from "@/app/claims/actions";
 import { ChatLink } from "@/components/chat/ChatLink";
 import type { ClaimOnMyPost } from "@/lib/claims/data";
@@ -168,6 +168,17 @@ function ClaimCard({
       <p className="mt-3 text-small text-stone">{isIdCard ? "Name on the card" : "Their answer"}</p>
       <p className="font-display text-h2 font-bold break-words text-ink">{claim.answer}</p>
       {claim.note && <p className="mt-2 text-ink">&ldquo;{claim.note}&rdquo;</p>}
+
+      {claim.written_before && (
+        <div data-testid="written-before" className="mt-3 rounded-card border-[1.5px] border-teal p-3">
+          <p className="inline-flex items-center gap-1.5 rounded-pill bg-lime px-2.5 py-0.5 text-small font-bold text-ink">
+            <History className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            Written before they saw your photo
+          </p>
+          <p className="mt-2 text-small text-stone">From the lost report they saved:</p>
+          <p className="break-words text-ink">&ldquo;{claim.written_before}&rdquo;</p>
+        </div>
+      )}
 
       {claim.follow_up_question && (
         <div className="mt-3 rounded-card bg-paper p-3">

@@ -8,6 +8,7 @@ import { CategoryIcon } from "@/components/found/CategoryIcon";
 import { DeskCard } from "@/components/found/DeskCard";
 import { PostPhoto } from "@/components/found/PostPhoto";
 import { ClaimStartButton } from "@/components/claims/ClaimStartButton";
+import { markAlertsSeen } from "@/lib/alerts/seen";
 import { getAccount } from "@/lib/auth/account";
 import { getClaimQuestion, getMyClaims } from "@/lib/claims/data";
 import { isLiveClaim } from "@/lib/claims/rules";
@@ -82,6 +83,10 @@ export default async function ItemPage({ params }: PageProps<"/item/[shortId]">)
   const { shortId } = await params;
   const item = await loadItem(shortId);
   if (!item) notFound();
+
+  // A match alert (rule L4) links here: opening the item counts as seeing it.
+  const account = await getAccount();
+  if (account) await markAlertsSeen(account.id, `/item/${shortId}`);
 
   const { post, block, category, desk } = item;
   const now = new Date();

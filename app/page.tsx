@@ -5,7 +5,10 @@ import { ChipRow } from "@/components/found/ChipRow";
 import { DeskCard } from "@/components/found/DeskCard";
 import { FoundCard } from "@/components/found/FoundCard";
 import { PostItLink } from "@/components/found/PostItLink";
+import { LookingForStrip } from "@/components/lost/LookingForStrip";
+import { TellMeLink } from "@/components/lost/TellMeLink";
 import { getRecentFeed, getReferenceData } from "@/lib/found/data";
+import { getLookingFor } from "@/lib/lost/data";
 import { getReturnCount } from "@/lib/returns/data";
 import { returnCountLine } from "@/lib/returns/rules";
 import { CircleCheck } from "lucide-react";
@@ -29,9 +32,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const { blocks, categories, desks } = await getReferenceData();
   const block = blocks.find((b) => b.slug === param(params.block));
   const category = categories.find((c) => c.slug === param(params.category));
-  const [posts, returnCount] = await Promise.all([
+  const [posts, returnCount, lookingFor] = await Promise.all([
     getRecentFeed(now, { blockId: block?.id, categoryId: category?.id }),
     getReturnCount(),
+    getLookingFor(),
   ]);
   const countLine = returnCountLine(returnCount ?? 0);
 
@@ -72,6 +76,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </p>
       )}
       <p className="text-stone">Found something on campus? Post it in a minute. Lost something? Look here first.</p>
+      <LookingForStrip rows={lookingFor} blocks={blocks} categories={categories} now={now} />
 
       <div className="mt-4 flex flex-col gap-2">
         <ChipRow label="Filter by block" chips={blockChips} />
@@ -119,6 +124,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <>
               <p className="text-stone">Lost something here? Lost items often end up at a desk.</p>
               <BlockDesks block={block} blocks={blocks} desks={desks} />
+              <TellMeLink blockSlug={block.slug} categorySlug={category?.slug} />
             </>
           ) : (
             <>

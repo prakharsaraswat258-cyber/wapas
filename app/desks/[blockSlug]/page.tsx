@@ -6,6 +6,7 @@ import { BlockDesks } from "@/components/found/BlockDesks";
 import { BlockTag } from "@/components/found/BlockTag";
 import { FoundCard } from "@/components/found/FoundCard";
 import { PostItLink } from "@/components/found/PostItLink";
+import { TellMeLink } from "@/components/lost/TellMeLink";
 import { getOpenPostsInBlock, getReferenceData } from "@/lib/found/data";
 
 const loadBlock = cache(async (slug: string) => {
@@ -61,7 +62,8 @@ export default async function BlockDesksPage({ params }: PageProps<"/desks/[bloc
         </ul>
       ) : (
         <div className="mt-3 flex flex-col gap-4">
-          <p className="text-stone">Nothing open here right now.</p>
+          <p className="text-stone">Nothing open here right now. Lost something here?</p>
+          <TellMeLink blockSlug={block.slug} />
           <PostItLink />
         </div>
       )}

@@ -14,18 +14,23 @@ import { getReferenceData } from "@/lib/found/data";
 import { getMyPosts } from "@/lib/found/mine";
 import { getMyPoints } from "@/lib/returns/data";
 import { PointsTab } from "@/components/me/PointsTab";
+import { LostReportsTab } from "@/components/me/LostReportsTab";
+import { getMyLostMatches, getMyLostReports } from "@/lib/lost/data";
 
 export const metadata: Metadata = { title: "Me · Wapas" };
 
+// Short labels so all four fit on a phone; each tab's heading has the full name.
 const tabs = [
-  { id: "found", label: "Found by me", href: "/me" },
-  { id: "claims", label: "My claims", href: "/me?tab=claims" },
-  { id: "points", label: "Points & badges", href: "/me?tab=points" },
+  { id: "found", label: "Found", href: "/me" },
+  { id: "lost", label: "Lost", href: "/me?tab=lost" },
+  { id: "claims", label: "Claims", href: "/me?tab=claims" },
+  { id: "points", label: "Points", href: "/me?tab=points" },
 ] as const;
 
 export default async function Page({ searchParams }: PageProps<"/me">) {
   const { tab: tabParam } = await searchParams;
-  const tab = tabParam === "claims" ? "claims" : tabParam === "points" ? "points" : "found";
+  const tab =
+    tabParam === "claims" ? "claims" : tabParam === "points" ? "points" : tabParam === "lost" ? "lost" : "found";
   const account = await getAccount();
   if (!account || !isProfileComplete(account.profile)) {
     return (
@@ -38,12 +43,14 @@ export default async function Page({ searchParams }: PageProps<"/me">) {
     );
   }
 
-  const [posts, claims, chats, { blocks, categories, desks }, points] = await Promise.all([
+  const [posts, claims, chats, { blocks, categories, desks }, points, lostReports, lostMatches] = await Promise.all([
     tab === "found" ? getMyPosts(account.id) : Promise.resolve([]),
     tab === "claims" ? getMyClaims() : Promise.resolve([]),
     getMyChats(),
     getReferenceData(),
     tab === "points" ? getMyPoints(account.id) : Promise.resolve(null),
+    tab === "lost" ? getMyLostReports(account.id) : Promise.resolve([]),
+    tab === "lost" ? getMyLostMatches() : Promise.resolve([]),
   ]);
   // Open chats (approved claims), so each row can link straight to its chat.
   const chatByClaim = new Map(chats.filter((c) => !c.is_finder).map((c) => [c.claim_id, c]));
@@ -77,7 +84,16 @@ export default async function Page({ searchParams }: PageProps<"/me">) {
         ))}
       </nav>
 
-      {tab === "points" && points ? (
+      {tab === "lost" ? (
+        <LostReportsTab
+          reports={lostReports}
+          matches={lostMatches}
+          blocks={blocks}
+          categories={categories}
+          desks={desks}
+          now={now}
+        />
+      ) : tab === "points" && points ? (
         <PointsTab data={points} blocks={blocks} categories={categories} />
       ) : tab === "claims" ? (
         <>

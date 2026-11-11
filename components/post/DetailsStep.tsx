@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, EyeOff, Hand, Info, LoaderCircle, MapPin, ShieldCheck, WifiOff } from "lucide-react";
+import { Camera, EyeOff, Hand, Info, LoaderCircle, MapPin, ShieldCheck, Users, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { BlockTag } from "@/components/found/BlockTag";
 import { CategoryIcon } from "@/components/found/CategoryIcon";
@@ -106,6 +106,7 @@ export function DetailsStep({
   securityDesk,
   thumbUrl,
   missing,
+  lookingHint,
   phase,
   error,
   onRetake,
@@ -122,6 +123,8 @@ export function DetailsStep({
   securityDesk: Desk | null;
   thumbUrl: string | null;
   missing: Missing[];
+  /** "1 person lost a bottle near Block 33 this week…" (rule L4); null hides it. */
+  lookingHint: string | null;
   phase: PublishPhase;
   error: string | null;
   onRetake: () => void;
@@ -224,6 +227,16 @@ export function DetailsStep({
               You can still post it with &ldquo;I have it&rdquo;.
             </p>
           </div>
+        )}
+        {lookingHint && (
+          <p
+            data-testid="looking-hint"
+            aria-live="polite"
+            className="mt-3 flex gap-2 rounded-card border-[1.5px] border-teal bg-white p-3 text-small text-ink"
+          >
+            <Users className="mt-0.5 size-5 shrink-0 text-teal" strokeWidth={1.75} aria-hidden="true" />
+            <span>{lookingHint}</span>
+          </p>
         )}
       </Section>
 

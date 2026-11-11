@@ -16,7 +16,7 @@ const anon = createClient<Database>(requireEnv('NEXT_PUBLIC_SUPABASE_URL'), requ
   global: { fetch: fetchWithRetry },
 })
 
-const PUBLIC_TABLES = ['profiles', 'blocks', 'desks', 'categories', 'found_posts', 'found_post_secrets', 'activity_log', 'claims', 'notifications', 'messages', 'returns', 'badges', 'founder_alerts', 'push_subscriptions', 'email_pause'] as const
+const PUBLIC_TABLES = ['profiles', 'blocks', 'desks', 'categories', 'found_posts', 'found_post_secrets', 'activity_log', 'claims', 'notifications', 'messages', 'returns', 'badges', 'founder_alerts', 'push_subscriptions', 'email_pause', 'lost_reports', 'lost_report_blocks', 'matches'] as const
 
 const tag = `rls-${Date.now().toString(36)}`
 const ids = {} as {
@@ -173,6 +173,9 @@ describe('anon writes', () => {
       founder_alerts: { kind: 'sneaky' },
       push_subscriptions: { user_id: '00000000-0000-0000-0000-000000000000', endpoint: 'https://push.example.test/sneaky', p256dh: 'x', auth: 'x' },
       email_pause: { id: 1 },
+      lost_reports: { owner_id: '00000000-0000-0000-0000-000000000000', category_id: ids.block, lost_from: '2026-11-01', lost_to: '2026-11-01' },
+      lost_report_blocks: { lost_report_id: '00000000-0000-0000-0000-000000000000', block_id: ids.block },
+      matches: { found_post_id: '00000000-0000-0000-0000-000000000000', lost_report_id: '00000000-0000-0000-0000-000000000000' },
     }
     for (const table of PUBLIC_TABLES) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
