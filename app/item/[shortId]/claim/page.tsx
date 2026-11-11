@@ -10,6 +10,7 @@ import { quietLink } from "@/components/claims/styles";
 import { BlockTag } from "@/components/found/BlockTag";
 import { CategoryIcon } from "@/components/found/CategoryIcon";
 import { DeskCard } from "@/components/found/DeskCard";
+import { FinderNotResponding } from "@/components/found/FinderNotResponding";
 import { markAlertsSeen } from "@/lib/alerts/seen";
 import { getAccount } from "@/lib/auth/account";
 import { isProfileComplete } from "@/lib/auth/profile";
@@ -20,7 +21,7 @@ import { nearestDesk } from "@/lib/desks";
 import { formatDate, timeAgo } from "@/lib/format/time";
 import { getPost, getReferenceData, photoUrl, type Desk, type PublicPost } from "@/lib/found/data";
 import { ID_CARD_SLUG } from "@/lib/found/present";
-import { isOpen } from "@/lib/rules/time";
+import { isFinderSlowToReply, isOpen } from "@/lib/rules/time";
 import { getReturnForClaim } from "@/lib/returns/data";
 import { handoverState, ownerItemNoun } from "@/lib/returns/rules";
 import { Handover } from "@/components/returns/Handover";
@@ -95,7 +96,7 @@ export default async function ClaimPage({ params }: PageProps<"/item/[shortId]/c
     return (
       <Shell shortId={shortId}>
         {summary}
-        <MyClaimStatus claim={claim} isIdCard={isIdCard} photo={photo} />
+        <MyClaimStatus claim={claim} isIdCard={isIdCard} photo={photo} now={now} />
         {approved && (
           <Handover
             claimId={claim.id}
@@ -112,6 +113,19 @@ export default async function ClaimPage({ params }: PageProps<"/item/[shortId]/c
 
   const lastClaim = standing.kind === "tried_twice" ? standing.last : standing.previous;
   const lastNote = lastClaim?.decision_note ? <DecisionNote claim={lastClaim} /> : null;
+
+  // C4b: claims timed out because the finder stopped answering. The block's desks instead.
+  if (!question && post.finder_unresponsive && post.status === "with_finder" && isOpen(post, now)) {
+    return (
+      <Shell shortId={shortId}>
+        {summary}
+        {lastNote}
+        <Section heading="The finder isn't responding">
+          <FinderNotResponding block={block} blocks={blocks} desks={desks} />
+        </Section>
+      </Shell>
+    );
+  }
 
   // No in-app claim: the item isn't with the finder (or the post has closed).
   if (!question) {
@@ -251,8 +265,20 @@ function DecisionNote({ claim }: { claim: MyClaim }) {
   );
 }
 
-function MyClaimStatus({ claim, isIdCard, photo }: { claim: MyClaim; isIdCard: boolean; photo: string | null }) {
+function MyClaimStatus({
+  claim,
+  isIdCard,
+  photo,
+  now,
+}: {
+  claim: MyClaim;
+  isIdCard: boolean;
+  photo: string | null;
+  now: Date;
+}) {
   const finder = claim.finder_first_name;
+  // C4: 72 hours without an answer (a follow-up restarts the clock, so only plain waits).
+  const slow = !claim.follow_up_question && isFinderSlowToReply(claim, now);
   const approved = claim.status === "approved";
   const waiting = claim.status === "pending" && !claim.follow_up_question;
 
@@ -266,6 +292,11 @@ function MyClaimStatus({ claim, isIdCard, photo }: { claim: MyClaim; isIdCard: b
         )}
         {waiting ? sentLine(finder) : myClaimLine(claim, finder)}
       </h1>
+      {slow && (
+        <p className="mt-2 text-ink">
+          The finder hasn&apos;t replied yet. We&apos;ve reminded {finder}, and claims time out after a week without an answer.
+        </p>
+      )}
 
       {approved && (
         <div className="mt-3 flex flex-col gap-3">

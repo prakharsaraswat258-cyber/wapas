@@ -142,6 +142,17 @@ export async function closeLostReport(reportId: string, gotItBack: boolean): Pro
   return { ok: true, error: null };
 }
 
+/** L7: "Keep looking for 30 more days" from the day-25 reminder. */
+export async function extendLostReport(reportId: string): Promise<LostActionResult> {
+  if (!(await getAccount())) return { ok: false, error: "You're signed out. Sign in again." };
+  if (!UUID.test(text(reportId))) return { ok: false, error: "Something went wrong. Try again." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("extend_lost_report", { p_report_id: reportId });
+  if (error) return { ok: false, error: explain(error, "That didn't save. Try again.") };
+  refresh();
+  return { ok: true, error: null };
+}
+
 export async function dismissMatch(reportId: string, shortId: string): Promise<LostActionResult> {
   if (!(await getAccount())) return { ok: false, error: "You're signed out. Sign in again." };
   if (!UUID.test(text(reportId)) || !SHORT_ID.test(text(shortId))) {

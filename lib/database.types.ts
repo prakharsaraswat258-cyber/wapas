@@ -161,47 +161,62 @@ export type Database = {
       claims: {
         Row: {
           answer: string
+          approved_at: string | null
           attempt: number
           claimant_id: string
+          collect_reminded_at: string | null
           created_at: string
           decided_at: string | null
           decision_note: string | null
           follow_up_answer: string | null
+          follow_up_answered_at: string | null
           follow_up_question: string | null
           found_post_id: string
           id: string
           lost_report_id: string | null
           note: string | null
+          reminded_24h_at: string | null
+          reminded_72h_at: string | null
           status: string
         }
         Insert: {
           answer: string
+          approved_at?: string | null
           attempt: number
           claimant_id: string
+          collect_reminded_at?: string | null
           created_at?: string
           decided_at?: string | null
           decision_note?: string | null
           follow_up_answer?: string | null
+          follow_up_answered_at?: string | null
           follow_up_question?: string | null
           found_post_id: string
           id?: string
           lost_report_id?: string | null
           note?: string | null
+          reminded_24h_at?: string | null
+          reminded_72h_at?: string | null
           status?: string
         }
         Update: {
           answer?: string
+          approved_at?: string | null
           attempt?: number
           claimant_id?: string
+          collect_reminded_at?: string | null
           created_at?: string
           decided_at?: string | null
           decision_note?: string | null
           follow_up_answer?: string | null
+          follow_up_answered_at?: string | null
           follow_up_question?: string | null
           found_post_id?: string
           id?: string
           lost_report_id?: string | null
           note?: string | null
+          reminded_24h_at?: string | null
+          reminded_72h_at?: string | null
           status?: string
         }
         Relationships: [
@@ -326,13 +341,17 @@ export type Database = {
           closes_at: string
           created_at: string
           desk_id: string | null
+          feed_until: string | null
           finder_id: string | null
+          finder_unresponsive: boolean
           found_at: string
           hidden_question: string | null
           id: string
           id_initial: string | null
           is_sample: boolean
           last_nudged_at: string | null
+          nudged_day30_at: string | null
+          nudged_day7_at: string | null
           photo_is_private: boolean
           photo_path: string | null
           room_spot: string | null
@@ -348,13 +367,17 @@ export type Database = {
           closes_at: string
           created_at?: string
           desk_id?: string | null
+          feed_until?: string | null
           finder_id?: string | null
+          finder_unresponsive?: boolean
           found_at?: string
           hidden_question?: string | null
           id?: string
           id_initial?: string | null
           is_sample?: boolean
           last_nudged_at?: string | null
+          nudged_day30_at?: string | null
+          nudged_day7_at?: string | null
           photo_is_private?: boolean
           photo_path?: string | null
           room_spot?: string | null
@@ -370,13 +393,17 @@ export type Database = {
           closes_at?: string
           created_at?: string
           desk_id?: string | null
+          feed_until?: string | null
           finder_id?: string | null
+          finder_unresponsive?: boolean
           found_at?: string
           hidden_question?: string | null
           id?: string
           id_initial?: string | null
           is_sample?: boolean
           last_nudged_at?: string | null
+          nudged_day30_at?: string | null
+          nudged_day7_at?: string | null
           photo_is_private?: boolean
           photo_path?: string | null
           room_spot?: string | null
@@ -839,6 +866,8 @@ export type Database = {
           closes_at: string | null
           created_at: string | null
           desk_id: string | null
+          feed_until: string | null
+          finder_unresponsive: boolean | null
           found_at: string | null
           id_initial: string | null
           photo_path: string | null
@@ -901,6 +930,7 @@ export type Database = {
         Returns: undefined
       }
       dispute_return: { Args: { p_claim_id: string }; Returns: undefined }
+      extend_lost_report: { Args: { p_report_id: string }; Returns: string }
       get_chat: {
         Args: { p_claim_id: string }
         Returns: {
@@ -1010,6 +1040,7 @@ export type Database = {
         }[]
       }
       get_return_count: { Args: never; Returns: number }
+      keep_found_post: { Args: { p_post_id: string }; Returns: string }
       mark_chat_read: { Args: { p_claim_id: string }; Returns: undefined }
       mark_returned: {
         Args: { p_claim_id: string }
@@ -1068,6 +1099,10 @@ export type Database = {
           outcome: string
           paused_until: string
         }[]
+      }
+      tick_apply: {
+        Args: { p_id: string; p_kind: string; p_now: string }
+        Returns: boolean
       }
       update_found_post: {
         Args: {

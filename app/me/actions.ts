@@ -10,6 +10,7 @@ import { getReferenceData, PHOTO_BUCKET, PRIVATE_PHOTO_BUCKET } from "@/lib/foun
 import { isHandover } from "@/lib/found/post-rules";
 import { pushAfterResponse } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/server";
+import { formatShortDate } from "@/lib/format/time";
 
 // Finder actions on their own posts (F31: edit, close, delete). All go through
 // RLS with the user's session; the policies allow only the finder, and only
@@ -117,4 +118,61 @@ export async function deleteFoundPost(id: string): Promise<EditState> {
   pushAfterResponse();
   await logActivity(account.id, "post_deleted", { short_id: removed.short_id }, { type: "found_post", id });
   redirect("/me");
+}
+
+// ---------------------------------------------------------------------------
+// "Still have it?" (phase 10, rule E1; also after claims time out, C4b)
+// ---------------------------------------------------------------------------
+
+/** "Keep it 7 more days": back in the recent feed, and the "not responding" tag goes. */
+export async function keepFoundPost(id: string): Promise<EditState> {
+  const account = await finder();
+  if (!account) return { message: null, error: "You're signed out. Sign in again." };
+  if (!UUID.test(id)) return { message: null, error: "Something went wrong. Try again." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("keep_found_post", { p_post_id: id });
+  if (error) {
+    if (error.code === "23514") return { message: null, error: error.message };
+    console.error("keep_found_post failed:", error.code, error.message);
+    return { message: null, error: "That didn't save. Try again." };
+  }
+  refresh();
+  return { message: `Thanks. It's back in the feed until ${formatShortDate(data)}.`, error: null };
+}
+
+/** "I dropped it at [desk]": the block's nearest listed desk, as when posting. Open claims end with the desk named. */
+export async function dropAtDesk(id: string): Promise<EditState> {
+  const account = await finder();
+  if (!account) return { message: null, error: "You're signed out. Sign in again." };
+  if (!UUID.test(id)) return { message: null, error: "Something went wrong. Try again." };
+  const supabase = await createClient();
+  const { data: post } = await supabase
+    .from("found_posts")
+    .select("block_id, room_spot")
+    .eq("id", id)
+    .eq("finder_id", account.id)
+    .maybeSingle();
+  if (!post) return { message: null, error: "That post isn't yours or is gone." };
+  const { blocks, desks } = await getReferenceData();
+  const block = blocks.find((b) => b.id === post.block_id);
+  const desk = block ? nearestDesk(block, blocks, desks) : null;
+  if (!desk) return { message: null, error: "That block has no listed desk." };
+
+  const { error } = await supabase.rpc("update_found_post", {
+    p_id: id,
+    p_room_spot: post.room_spot ?? "",
+    p_status: "at_desk",
+    p_desk_id: desk.id,
+    p_hidden_question: "",
+    p_answer: "",
+  });
+  if (error) {
+    if (error.code === "23514") return { message: null, error: error.message };
+    console.error("update_found_post failed:", error.code, error.message);
+    return { message: null, error: "That didn't save. Try again." };
+  }
+  await logActivity(account.id, "post_edited", { status: "at_desk", from: "still_have_it" }, { type: "found_post", id });
+  pushAfterResponse();
+  refresh();
+  return { message: `Thanks for taking it to ${desk.name}.`, error: null };
 }

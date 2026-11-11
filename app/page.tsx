@@ -4,10 +4,11 @@ import { BlockTag } from "@/components/found/BlockTag";
 import { ChipRow } from "@/components/found/ChipRow";
 import { DeskCard } from "@/components/found/DeskCard";
 import { FoundCard } from "@/components/found/FoundCard";
+import { OlderPosts } from "@/components/found/OlderPosts";
 import { PostItLink } from "@/components/found/PostItLink";
 import { LookingForStrip } from "@/components/lost/LookingForStrip";
 import { TellMeLink } from "@/components/lost/TellMeLink";
-import { getRecentFeed, getReferenceData } from "@/lib/found/data";
+import { getOlderPosts, getRecentFeed, getReferenceData } from "@/lib/found/data";
 import { getLookingFor } from "@/lib/lost/data";
 import { getReturnCount } from "@/lib/returns/data";
 import { returnCountLine } from "@/lib/returns/rules";
@@ -32,8 +33,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const { blocks, categories, desks } = await getReferenceData();
   const block = blocks.find((b) => b.slug === param(params.block));
   const category = categories.find((c) => c.slug === param(params.category));
-  const [posts, returnCount, lookingFor] = await Promise.all([
-    getRecentFeed(now, { blockId: block?.id, categoryId: category?.id }),
+  const filters = { blockId: block?.id, categoryId: category?.id };
+  const [posts, older, returnCount, lookingFor] = await Promise.all([
+    getRecentFeed(now, filters),
+    // D4: a block or category search also shows open posts that left the 7-day feed.
+    getOlderPosts(now, filters),
     getReturnCount(),
     getLookingFor(),
   ]);
@@ -103,9 +107,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               </li>
             ))}
           </ul>
+          <OlderPosts posts={older} blocks={blockById} categories={categoryById} desks={deskById} now={now} />
           {block && (
             <p className="mt-4 text-small text-stone">
-              Older posts and desks for {block.name} are on{" "}
+              Desks for {block.name} are on{" "}
               <Link href={`/desks/${block.slug}`} className="text-teal underline underline-offset-4">
                 its desk page
               </Link>
@@ -120,6 +125,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               ? `No ${emptyWhat}${block ? ` in ${block.name}` : ""} in the last 7 days.`
               : "Nothing posted in the last 7 days."}
           </h1>
+          <OlderPosts posts={older} blocks={blockById} categories={categoryById} desks={deskById} now={now} />
           {block ? (
             <>
               <p className="text-stone">Lost something here? Lost items often end up at a desk.</p>

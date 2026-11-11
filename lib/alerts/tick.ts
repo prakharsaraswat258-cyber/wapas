@@ -1,9 +1,20 @@
-// The scheduled tick (every 5 minutes from Supabase Cron, phase 13): pushes
-// anything not pushed yet, then emails what push didn't cover (N1 / D2).
+// The scheduled tick (every 5 minutes from Supabase Cron, phase 13): applies
+// the time limits (reminders, lapses, expiry; phase 10), pushes anything not
+// pushed yet, then emails what push didn't cover (N1 / D2).
 // Pure apart from `deps`, and "now" is an argument, so tests can fast-forward.
 
 import { digestEmail, founderEmail, type Email, type FounderAlertRow } from "@/lib/alerts/digest";
-import { isEmailDue, isEmailPaused, nextKolkataMidnight } from "@/lib/rules/time";
+import {
+  isEmailDue,
+  isEmailPaused,
+  nextKolkataMidnight,
+  timeActions,
+  type TimeAction,
+  type TimeRows,
+} from "@/lib/rules/time";
+
+/** Time-limit actions applied per tick (each is one database call). */
+export const MAX_TIME_ACTIONS = 150;
 
 export type TickAlert = {
   id: string;
@@ -38,6 +49,14 @@ export type SendResult =
 
 export type TickDeps = {
   site: string;
+  /** Rows that may be due for a time-limit action (the rules decide which are). */
+  loadTimeRows(now: Date): Promise<TimeRows>;
+  /**
+   * Applies one action in its own transaction. The database re-checks the row
+   * (status, stamp) under a lock and returns false when there's nothing to do,
+   * so overlapping ticks never repeat a reminder.
+   */
+  applyTimeAction(action: TimeAction, now: Date): Promise<boolean>;
   founderEmail: string | null;
   /** Sends any recent alert not pushed yet; returns how many pushes went out. */
   pushPending(now: Date): Promise<number>;
@@ -59,6 +78,8 @@ export type TickDeps = {
 };
 
 export type TickReport = {
+  /** Time-limit actions that changed something. */
+  timeActions: number;
   pushed: number;
   emails: number;
   alertsEmailed: number;
@@ -98,7 +119,24 @@ async function sendClaimed(
 }
 
 export async function runTick(now: Date, deps: TickDeps): Promise<TickReport> {
-  const report: TickReport = { pushed: 0, emails: 0, alertsEmailed: 0, founderAlertsEmailed: 0, paused: false };
+  const report: TickReport = { timeActions: 0, pushed: 0, emails: 0, alertsEmailed: 0, founderAlertsEmailed: 0, paused: false };
+
+  // Time limits first, so the alerts they write go out by push in this same tick.
+  // At most MAX_TIME_ACTIONS per tick, so a backlog (the first run, an outage)
+  // can't hold up pushes and email; the rest are picked up by the next ticks.
+  try {
+    const due = timeActions(await deps.loadTimeRows(now), now).slice(0, MAX_TIME_ACTIONS);
+    for (const action of due) {
+      try {
+        if (await deps.applyTimeAction(action, now)) report.timeActions += 1;
+      } catch (error) {
+        // One bad row mustn't stop the rest; it's tried again next tick.
+        deps.log?.(`${action.kind} ${action.id} failed: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  } catch (error) {
+    deps.log?.(`time limits step failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
 
   try {
     report.pushed = await deps.pushPending(now);

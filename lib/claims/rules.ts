@@ -52,8 +52,9 @@ export function standingOnItem<C extends MyClaimOnItem>(claims: C[]): Standing<C
   const live = newestFirst.find((c) => isLiveClaim(c.status));
   if (live) return { kind: "live", claim: live };
   // Rejected and withdrawn claims use up an attempt. A claim declined because the
-  // item moved (or went to someone else) doesn't: that wasn't the owner's try.
-  const used = newestFirst.filter((c) => c.status !== "declined").length;
+  // item moved (or went to someone else), or one that timed out (lapsed, phase
+  // 10), doesn't: that wasn't the owner's try.
+  const used = newestFirst.filter((c) => c.status !== "declined" && c.status !== "lapsed").length;
   if (used >= MAX_ATTEMPTS) return { kind: "tried_twice", last: newestFirst[0] };
   return { kind: "can_claim", attempt: used === 0 ? 1 : 2, previous: newestFirst[0] ?? null };
 }

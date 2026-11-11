@@ -48,6 +48,12 @@ describe('one claim per item, and one retry (rule C1)', () => {
     expect(standingOnItem([declined, rejected])).toEqual({ kind: 'can_claim', attempt: 2, previous: rejected })
   })
 
+  test('a claim that timed out (lapsed, phase 10) does not use up a try', () => {
+    const lapsed = claim('lapsed', 2, ago(2))
+    const rejected = claim('rejected', 1, ago(3))
+    expect(standingOnItem([rejected, lapsed])).toEqual({ kind: 'can_claim', attempt: 2, previous: lapsed })
+  })
+
   test('the live claim wins even when an earlier attempt was rejected', () => {
     const live = claim('pending', 2, ago(0.1))
     expect(standingOnItem([claim('rejected', 1, ago(2)), live])).toEqual({ kind: 'live', claim: live })

@@ -26,6 +26,27 @@ all" themselves. When it's sorted:
 update public.founder_alerts set resolved_at = now() where id = '<alert id>';
 ```
 
+## Finder not responding (C4b)
+
+When a claim waits 7 days without the finder answering, the tick lapses the
+post's pending claims, tags the post "finder not responding" (new claims wait)
+and adds a `founder_alerts` row (kind `finder_not_responding`), which is
+emailed to you. The claimants are already pointed to the block's desks. The tag
+goes when the finder answers "Still have it?". If the post looks abandoned,
+you may hide it:
+
+```sql
+select fa.created_at, fa.meta, fp.short_id, fp.status, fp.finder_unresponsive
+from public.founder_alerts fa
+left join public.found_posts fp on fp.id = fa.found_post_id
+where fa.kind = 'finder_not_responding' and fa.resolved_at is null
+order by fa.created_at;
+
+-- To hide the post (it leaves every public page):
+update public.found_posts set status = 'hidden' where short_id = '<short id>';
+update public.founder_alerts set resolved_at = now() where id = '<alert id>';
+```
+
 ## A return reported as fake (R5)
 
 Points come off, badges it earned come off, and the return stops counting

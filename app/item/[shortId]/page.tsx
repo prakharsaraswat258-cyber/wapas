@@ -6,6 +6,7 @@ import { Clock, EyeOff, MapPin, Share2 } from "lucide-react";
 import { BlockTag } from "@/components/found/BlockTag";
 import { CategoryIcon } from "@/components/found/CategoryIcon";
 import { DeskCard } from "@/components/found/DeskCard";
+import { FinderNotResponding } from "@/components/found/FinderNotResponding";
 import { PostPhoto } from "@/components/found/PostPhoto";
 import { ClaimStartButton } from "@/components/claims/ClaimStartButton";
 import { markAlertsSeen } from "@/lib/alerts/seen";
@@ -33,7 +34,7 @@ const loadItem = cache(async (shortId: string) => {
   if (!block || !category) return null;
   // Null when the desk is inactive or lacks permission (RLS hides it).
   const desk = post.desk_id ? (desks.find((d) => d.id === post.desk_id) ?? null) : null;
-  return { post, block, category, desk };
+  return { post, block, category, desk, blocks, desks };
 });
 
 /** Signed in: is it my own post, and do I already have a claim on it? */
@@ -88,7 +89,7 @@ export default async function ItemPage({ params }: PageProps<"/item/[shortId]">)
   const account = await getAccount();
   if (account) await markAlertsSeen(account.id, `/item/${shortId}`);
 
-  const { post, block, category, desk } = item;
+  const { post, block, category, desk, blocks, desks } = item;
   const now = new Date();
   const state = pageState(post, now);
   const isIdCard = category.slug === ID_CARD_SLUG;
@@ -207,6 +208,9 @@ export default async function ItemPage({ params }: PageProps<"/item/[shortId]">)
                 <Link href={`/item/${post.short_id}/claim`} className="text-teal underline underline-offset-4">
                   You&apos;ve claimed this. See your claim
                 </Link>
+              ) : post.finder_unresponsive ? (
+                // C4b: claims timed out; point to the desks instead of a claim that would go unanswered.
+                <FinderNotResponding block={block} blocks={blocks} desks={desks} />
               ) : (
                 <ClaimStartButton shortId={post.short_id} />
               )}

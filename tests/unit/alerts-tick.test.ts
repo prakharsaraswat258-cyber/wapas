@@ -46,6 +46,9 @@ function world(input: {
   const deps: TickDeps = {
     site: 'https://wapas.example',
     founderEmail: 'founder@example.test',
+    // Phase 10's time limits have their own tests (time-limits.test.ts).
+    loadTimeRows: async () => ({ posts: [], claims: [], approvals: [], returns: [], lostReports: [] }),
+    applyTimeAction: async () => false,
     pushPending: vi.fn(async () => 0),
     getEmailPause: async () => pause,
     setEmailPause: async (until) => {

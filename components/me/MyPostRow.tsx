@@ -24,7 +24,7 @@ export function MyPostRow({
   const isIdCard = category?.slug === ID_CARD_SLUG;
   const thumb = !post.photo_is_private && post.thumb_path ? photoUrl(post.thumb_path) : null;
   const open = isOpen(post, now);
-  // An open status past its closing date reads as closed (the jobs that close it come in phase 10).
+  // An open status past its closing date reads as closed until the tick closes it (phase 10).
   const line = isOpenStatus(post.status) && !open ? "Closed" : myStatusLine(post.status, desk?.name ?? null);
 
   return (

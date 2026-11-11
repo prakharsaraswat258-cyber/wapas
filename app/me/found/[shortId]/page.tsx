@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, EyeOff, KeyRound, MapPin } from "lucide-react";
+import { ArrowLeft, ChevronRight, EyeOff, KeyRound, MapPin } from "lucide-react";
 import { SignInPrompt } from "@/components/auth/SignInPrompt";
 import { BlockTag } from "@/components/found/BlockTag";
 import { CategoryIcon } from "@/components/found/CategoryIcon";
@@ -17,7 +17,7 @@ import { getReferenceData } from "@/lib/found/data";
 import { getMyPost, myPhotoUrl } from "@/lib/found/mine";
 import { isHandover } from "@/lib/found/post-rules";
 import { ID_CARD_SLUG, myStatusLine } from "@/lib/found/present";
-import { isOpen, isOpenStatus } from "@/lib/rules/time";
+import { canAnswerStillHaveIt, isOpen, isOpenStatus } from "@/lib/rules/time";
 import { getReturnForClaim } from "@/lib/returns/data";
 import { handoverState, ownerItemNoun } from "@/lib/returns/rules";
 import { Handover } from "@/components/returns/Handover";
@@ -63,7 +63,7 @@ export default async function Page({ params }: PageProps<"/me/found/[shortId]">)
   const open = isOpen(post, now);
   const photo = await myPhotoUrl(post, post.photo_path);
   const handoverDesk = block ? nearestDesk(block, blocks, desks) : null;
-  // An open status past its closing date reads as closed (phase 10 closes it for real).
+  // An open status past its closing date reads as closed until the tick closes it (phase 10).
   const statusText = isOpenStatus(post.status) && !open ? "Closed" : myStatusLine(post.status, desk?.name ?? null);
 
   return (
@@ -107,6 +107,22 @@ export default async function Page({ params }: PageProps<"/me/found/[shortId]">)
         </li>
         <li className="pl-7 font-bold text-teal">{statusText}</li>
       </ul>
+
+      {canAnswerStillHaveIt(post, now) && (
+        // E1 day 7 / C4b: the post has left the feed, or its claims timed out.
+        <Link
+          href={`/me/found/${post.short_id}/still-have-it`}
+          className="mt-4 flex items-center justify-between gap-3 rounded-card border-[1.5px] border-teal bg-white p-4"
+        >
+          <span>
+            <span className="block font-bold text-ink">
+              {post.finder_unresponsive ? "Claims on it timed out" : "Still have it?"}
+            </span>
+            <span className="block text-small text-stone">Keep it up 7 more days, drop it at a desk, or close it.</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-teal" strokeWidth={1.75} aria-hidden="true" />
+        </Link>
+      )}
 
       <section aria-labelledby="check-heading" className="mt-6 rounded-card border border-line bg-white p-4">
         <h2 id="check-heading" className="flex items-center gap-2 font-display text-h3 font-bold text-ink">

@@ -8,6 +8,8 @@ import { FoundCard } from "@/components/found/FoundCard";
 import { PostItLink } from "@/components/found/PostItLink";
 import { TellMeLink } from "@/components/lost/TellMeLink";
 import { getOpenPostsInBlock, getReferenceData } from "@/lib/found/data";
+import { olderTag } from "@/lib/lost/present";
+import { daysSince, isInRecentFeed } from "@/lib/rules/time";
 
 const loadBlock = cache(async (slug: string) => {
   const ref = await getReferenceData();
@@ -35,7 +37,9 @@ export default async function BlockDesksPage({ params }: PageProps<"/desks/[bloc
   const posts = await getOpenPostsInBlock(now, block.id);
   const categoryById = new Map(categories.map((c) => [c.id, c]));
   const deskById = new Map(desks.map((d) => [d.id, d]));
-  const visible = posts.filter((p) => categoryById.has(p.category_id));
+  // D4: the recent feed's posts first, then older open ones tagged "may have moved".
+  const open = posts.filter((p) => categoryById.has(p.category_id));
+  const visible = [...open.filter((p) => isInRecentFeed(p, now)), ...open.filter((p) => !isInRecentFeed(p, now))];
 
   return (
     <section className="px-side pt-6 pb-10">
@@ -56,6 +60,7 @@ export default async function BlockDesksPage({ params }: PageProps<"/desks/[bloc
                 category={categoryById.get(post.category_id)!}
                 desk={post.desk_id ? (deskById.get(post.desk_id) ?? null) : null}
                 now={now}
+                olderTag={isInRecentFeed(post, now) ? undefined : olderTag(daysSince(post.created_at, now))}
               />
             </li>
           ))}

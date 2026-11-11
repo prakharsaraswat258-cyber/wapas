@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CircleCheck, Hand, MapPin, ShieldCheck } from "lucide-react";
+import { CircleCheck, Hand, History, MapPin, ShieldCheck } from "lucide-react";
 import { dayLabel, shortTimeAgo } from "@/lib/format/time";
 import { photoUrl, type Block, type Category, type Desk, type PublicPost } from "@/lib/found/data";
 import { ID_CARD_SLUG, statusLine } from "@/lib/found/present";
@@ -13,6 +13,8 @@ type Props = {
   desk: Desk | null;
   now: Date;
   priority?: boolean;
+  /** D4: "Posted 10 days ago, may have moved" on posts that have left the recent feed. */
+  olderTag?: string;
 };
 
 const statusIcon = {
@@ -23,7 +25,7 @@ const statusIcon = {
 
 // Direction A (DESIGN.md "Chosen direction"): one big 4:3 photo per card with the
 // tilted lime block tag on it.
-export function FoundCard({ post, block, category, desk, now, priority }: Props) {
+export function FoundCard({ post, block, category, desk, now, priority, olderTag }: Props) {
   const isIdCard = category.slug === ID_CARD_SLUG;
   const thumb = !isIdCard && post.thumb_path ? photoUrl(post.thumb_path) : null;
   const StatusIcon = statusIcon[post.status as keyof typeof statusIcon] ?? CircleCheck;
@@ -55,6 +57,12 @@ export function FoundCard({ post, block, category, desk, now, priority }: Props)
           <p className="flex items-center gap-1.5 text-small text-teal">
             <StatusIcon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span className="truncate">{statusLine(post, block, desk)}</span>
+          </p>
+        )}
+        {olderTag && (
+          <p className="flex items-center gap-1.5 text-small text-stone">
+            <History className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            {olderTag}
           </p>
         )}
       </div>

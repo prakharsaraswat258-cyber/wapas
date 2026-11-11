@@ -88,6 +88,8 @@ ${items}
 const FOUNDER_KIND: Record<string, string> = {
   return_disputed: "A return was disputed (RT4). The owner says they don't have it yet.",
   claim_limit_reached: "Someone hit the claim limit (C2). Their claims are paused.",
+  finder_not_responding:
+    "A finder didn't answer claims for 7 days (C4b). The claims lapsed and the post is tagged \"finder not responding\". You may hide the post.",
 };
 
 function founderLine(alert: FounderAlertRow): string {
@@ -97,7 +99,7 @@ function founderLine(alert: FounderAlertRow): string {
   return `${what} ${when}.${post} Details: ${JSON.stringify(alert.meta ?? {})}`;
 }
 
-/** The founder's digest (disputes, claim-limit hits). Ids only, no claim answers. */
+/** The founder's digest (disputes, claim-limit hits, silent finders). Ids only, no claim answers. */
 export function founderEmail(to: string, alerts: FounderAlertRow[]): Email {
   const subject = alerts.length === 1 ? "Wapas: 1 thing to sort out" : `Wapas: ${alerts.length} things to sort out`;
   const lines = alerts.map(founderLine);

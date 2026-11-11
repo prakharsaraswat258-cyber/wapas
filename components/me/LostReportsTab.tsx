@@ -2,12 +2,12 @@ import Link from "next/link";
 import { Hand, Lock } from "lucide-react";
 import { CategoryIcon } from "@/components/found/CategoryIcon";
 import { FoundCard } from "@/components/found/FoundCard";
-import { LostReportControls, NotMineButton } from "@/components/lost/LostReportControls";
+import { KeepLookingButton, LostReportControls, NotMineButton } from "@/components/lost/LostReportControls";
 import { formatDate, formatDayRange } from "@/lib/format/time";
 import type { Block, Category, Desk } from "@/lib/found/data";
 import type { LostMatch, MyLostReport } from "@/lib/lost/data";
 import { blockList } from "@/lib/lost/present";
-import { lostDayBounds } from "@/lib/rules/time";
+import { isLostReportEnding, lostDayBounds } from "@/lib/rules/time";
 
 const STATUS_TEXT: Record<MyLostReport["status"], string> = {
   open: "Open",
@@ -71,6 +71,13 @@ export function LostReportsTab({
                     <p className="text-small text-stone">Open until {formatDate(report.expires_at)}</p>
                   </div>
                 </div>
+                {isLostReportEnding(report, now) && (
+                  // L7: the day-25 "Still looking?" reminder links here.
+                  <div className="mt-3 flex flex-col items-start gap-2 rounded-card bg-paper p-3">
+                    <p className="text-small font-bold text-ink">Still looking? Keep it open and we&apos;ll keep telling you about new posts.</p>
+                    <KeepLookingButton reportId={report.id} />
+                  </div>
+                )}
                 {report.description && (
                   <p className="mt-3 flex gap-1.5 rounded-card bg-paper p-3 text-small text-ink">
                     <Lock className="mt-0.5 size-4 shrink-0 text-stone" strokeWidth={1.75} aria-hidden="true" />

@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { OPEN_STATUSES, recentFeedSince } from "@/lib/rules/time";
+import { isInRecentFeed, OPEN_STATUSES, recentFeedSince } from "@/lib/rules/time";
 import type { Database } from "@/lib/database.types";
 
 // Public reads for signed-out visitors. Found posts come only from the
@@ -27,10 +27,14 @@ export type PublicPost = {
   closes_at: string;
   photo_path: string | null;
   thumb_path: string | null;
+  /** "Keep it 7 more days": in the recent feed until then (E1). */
+  feed_until: string | null;
+  /** C4b: claims timed out because the finder didn't answer for a week. */
+  finder_unresponsive: boolean;
 };
 
 const POST_COLUMNS =
-  "short_id, category_id, block_id, room_spot, found_at, created_at, status, desk_id, id_initial, closes_at, photo_path, thumb_path";
+  "short_id, category_id, block_id, room_spot, found_at, created_at, status, desk_id, id_initial, closes_at, photo_path, thumb_path, feed_until, finder_unresponsive";
 
 export const PHOTO_BUCKET = "found-photos";
 
@@ -59,7 +63,10 @@ export async function getReferenceData() {
   return { blocks: blocks.data as Block[], categories: categories.data as Category[], desks: desks.data as Desk[] };
 }
 
-/** Recent feed: open posts created in the last 7 days, newest first. */
+/**
+ * Recent feed: open posts created in the last 7 days, or kept there by the
+ * finder ("Keep it 7 more days"), newest first.
+ */
 export async function getRecentFeed(now: Date, filters: { blockId?: string; categoryId?: string }) {
   const supabase = await createClient();
   let query = supabase
@@ -72,9 +79,49 @@ export async function getRecentFeed(now: Date, filters: { blockId?: string; cate
     .limit(60);
   if (filters.blockId) query = query.eq("block_id", filters.blockId);
   if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
+  // Kept posts are older than 7 days, so they'd sort last and fall off a busy
+  // feed: they're read on their own and shown after the newest ones.
+  let kept = supabase
+    .from("public_found_posts")
+    .select(POST_COLUMNS)
+    .in("status", [...OPEN_STATUSES])
+    .gt("closes_at", now.toISOString())
+    .lt("created_at", recentFeedSince(now).toISOString())
+    .gt("feed_until", now.toISOString())
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (filters.blockId) kept = kept.eq("block_id", filters.blockId);
+  if (filters.categoryId) kept = kept.eq("category_id", filters.categoryId);
+  const [recent, keptRows] = await Promise.all([query, kept]);
+  if (recent.error) throw recent.error;
+  if (keptRows.error) throw keptRows.error;
+  const seen = new Set<string>();
+  return [...(recent.data as PublicPost[]), ...(keptRows.data as PublicPost[])].filter(
+    (p) => isInRecentFeed(p, now) && !seen.has(p.short_id) && Boolean(seen.add(p.short_id)),
+  );
+}
+
+/**
+ * D4: open posts that have left the recent feed (older than 7 days, up to the
+ * 60-day close), newest first. Only for a block or category search: the home
+ * feed without filters stays 7 days.
+ */
+export async function getOlderPosts(now: Date, filters: { blockId?: string; categoryId?: string }) {
+  if (!filters.blockId && !filters.categoryId) return [];
+  const supabase = await createClient();
+  let query = supabase
+    .from("public_found_posts")
+    .select(POST_COLUMNS)
+    .in("status", [...OPEN_STATUSES])
+    .gt("closes_at", now.toISOString())
+    .lt("created_at", recentFeedSince(now).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(60);
+  if (filters.blockId) query = query.eq("block_id", filters.blockId);
+  if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
   const { data, error } = await query;
   if (error) throw error;
-  return data as PublicPost[];
+  return (data as PublicPost[]).filter((p) => !isInRecentFeed(p, now));
 }
 
 /** Every open post in a block (any age), newest first. */

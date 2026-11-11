@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import type { FounderAlertRow } from "@/lib/alerts/digest";
 import { runTick, type TickDeps, type TickUser } from "@/lib/alerts/tick";
+import { loadTimeRows } from "@/lib/alerts/time-rows";
 import { sendEmail } from "@/lib/email";
 import { pushPending } from "@/lib/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -20,14 +21,43 @@ function authorised(request: Request): boolean {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-/** Tests may pass a fake "now", only when ALLOW_TICK_NOW=1 and never in production. */
-function tickNow(request: Request): Date {
-  const fake = request.headers.get("x-tick-now");
-  if (fake && process.env.ALLOW_TICK_NOW === "1" && process.env.NODE_ENV !== "production") {
-    const parsed = new Date(fake);
-    if (!Number.isNaN(parsed.getTime())) return parsed;
+/** Test-only: a fake "now" and a limit on which rows the time rules touch. */
+type TickTest = { now: Date | null; only: { foundPostIds?: string[]; lostReportIds?: string[] } | null };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function testModeAllowed(): boolean {
+  const flag = process.env.ALLOW_TICK_NOW;
+  return (flag === "1" || flag === "true") && process.env.NODE_ENV !== "production";
+}
+
+function uuidList(value: unknown): string[] | undefined {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && UUID.test(v)) : undefined;
+}
+
+/**
+ * Tests may fast-forward: body { "now": "<ISO time>" } (or the x-tick-now
+ * header), and optionally { "only": { "foundPostIds": [...], "lostReportIds": [...] } }
+ * so a fast-forwarded tick touches only the test's own rows, not the shared dev
+ * data. Only when ALLOW_TICK_NOW=true (or 1) and never in production: there
+ * the real time is always used and the body is ignored.
+ */
+async function tickTest(request: Request): Promise<TickTest> {
+  if (!testModeAllowed()) return { now: null, only: null };
+  let body: Record<string, unknown> = {};
+  try {
+    const text = await request.text();
+    if (text) body = JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    body = {};
   }
-  return new Date();
+  const raw = typeof body.now === "string" ? body.now : request.headers.get("x-tick-now");
+  const parsed = raw ? new Date(raw) : null;
+  const only = body.only && typeof body.only === "object" ? (body.only as Record<string, unknown>) : null;
+  return {
+    now: parsed && !Number.isNaN(parsed.getTime()) ? parsed : null,
+    only: only ? { foundPostIds: uuidList(only.foundPostIds), lostReportIds: uuidList(only.lostReportIds) } : null,
+  };
 }
 
 function siteFor(request: Request): string {
@@ -39,12 +69,19 @@ export async function POST(request: Request) {
   if (!authorised(request)) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
 
   const admin = createAdminClient();
+  const test = await tickTest(request);
   const fail = (what: string, message: string): never => {
     throw new Error(`tick: ${what} failed: ${message}`);
   };
 
   const deps: TickDeps = {
     site: siteFor(request),
+    loadTimeRows: (now) => loadTimeRows(admin, now, test.only),
+    async applyTimeAction(action, now) {
+      const { data, error } = await admin.rpc("tick_apply", { p_kind: action.kind, p_id: action.id, p_now: now.toISOString() });
+      if (error) throw new Error(error.message);
+      return data === true;
+    },
     founderEmail: process.env.FOUNDER_EMAIL || null,
     pushPending: (now) => pushPending(now),
     async getEmailPause() {
@@ -147,7 +184,7 @@ export async function POST(request: Request) {
   };
 
   try {
-    const report = await runTick(tickNow(request), deps);
+    const report = await runTick(test.now ?? new Date(), deps);
     return NextResponse.json(report);
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);

@@ -1,7 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { closeLostReport, dismissMatch, updateLostReport, type LostActionResult } from "@/app/lost/actions";
+import { closeLostReport, dismissMatch, extendLostReport, updateLostReport, type LostActionResult } from "@/app/lost/actions";
 import { MAX_LOST_BLOCKS, LOST_DESCRIPTION_MAX, toggleBlock } from "@/lib/lost/rules";
 
 const quiet = "inline-flex min-h-11 items-center text-small font-bold text-teal underline underline-offset-4";
@@ -13,6 +14,32 @@ const field =
   "mt-1 min-h-12 w-full rounded-card border-[1.5px] border-line bg-white px-3 text-ink outline-none focus:border-teal";
 
 type Named = { id: string; name: string };
+
+/** L7: "Keep looking for 30 more days" once the report is about to close. */
+export function KeepLookingButton({ reportId }: { reportId: string }) {
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const r = await extendLostReport(reportId).catch(() => ({ ok: false, error: "No connection. Try again." }));
+            setError(r.ok ? null : r.error);
+            if (r.ok) router.refresh();
+          })
+        }
+        className={primary}
+      >
+        {pending ? "Saving…" : "Keep looking for 30 more days"}
+      </button>
+      {error && <p className="w-full text-small font-bold text-alert">{error}</p>}
+    </>
+  );
+}
 
 /** "Not mine" on a match: it never shows or alerts again. */
 export function NotMineButton({ reportId, shortId }: { reportId: string; shortId: string }) {

@@ -43,15 +43,17 @@ export function recentFeedSince(now: Date): Date {
   return new Date(now.getTime() - RECENT_FEED_DAYS * DAY_MS);
 }
 
-/** In the home feed = open and created in the last 7 days. */
+/**
+ * In the home feed = open and created in the last 7 days, or kept there by the
+ * finder's "Keep it 7 more days" (feed_until still ahead).
+ */
 export function isInRecentFeed(
-  post: { status: string; closes_at: string | Date; created_at: string | Date },
+  post: { status: string; closes_at: string | Date; created_at: string | Date; feed_until?: string | Date | null },
   now: Date,
 ): boolean {
-  return (
-    isOpen(post, now) &&
-    new Date(post.created_at).getTime() >= recentFeedSince(now).getTime()
-  );
+  if (!isOpen(post, now)) return false;
+  if (new Date(post.created_at).getTime() >= recentFeedSince(now).getTime()) return true;
+  return post.feed_until != null && new Date(post.feed_until).getTime() > now.getTime();
 }
 
 // Claim limits (rule C2). The database function submit_claim applies the same numbers.
@@ -255,4 +257,218 @@ export function isOlderResult(createdAt: string | Date, now: Date): boolean {
 /** Whole days since a post was made, for "Posted N days ago". */
 export function daysSince(createdAt: string | Date, now: Date): number {
   return Math.floor((now.getTime() - new Date(createdAt).getTime()) / DAY_MS);
+}
+
+// ---------------------------------------------------------------------------
+// Time limits (phase 10: rules E1, E2, C4, C4b, C5, RT3, L7). The tick loads
+// due rows, calls timeActions(rows, now), then applies each action through the
+// database (public.tick_apply), which re-checks the row and stamps it, so an
+// action never happens twice. Thresholds are "at or after" (exactly 24h is due).
+// ---------------------------------------------------------------------------
+
+const HOUR_MS = 60 * MINUTE_MS;
+
+/** E1: first "Still have it?" nudge, then one more on day 30. */
+export const NUDGE_FIRST_DAYS = 7;
+export const NUDGE_SECOND_DAYS = 30;
+/** C4: reminders to the finder about an unanswered claim. */
+export const CLAIM_REMIND_FIRST_HOURS = 24;
+export const CLAIM_REMIND_SECOND_HOURS = 72;
+/** C4b: an unanswered claim lapses after this many days. */
+export const FINDER_SILENT_DAYS = 7;
+/** C5: approved but not collected. */
+export const COLLECT_REMIND_HOURS = 72;
+export const COLLECT_LAPSE_DAYS = 7;
+/** RT3: the owner has this long to confirm a return the finder marked. */
+export const RETURN_CONFIRM_DAYS = 7;
+/** L7: "Still looking?" this many days before a lost report expires (day 25 of 30). */
+export const LOST_REMIND_DAYS_BEFORE = 5;
+/** "Keep it 7 more days" (E1). The database (keep_found_post) uses the same number. */
+export const KEEP_IN_FEED_DAYS = 7;
+
+type When = string | Date;
+const ms = (at: When) => new Date(at).getTime();
+const atLeast = (since: When, now: Date, span: number) => now.getTime() - ms(since) >= span;
+
+export type TimePost = {
+  id: string;
+  status: string;
+  finder_id: string | null;
+  created_at: string;
+  closes_at: string;
+  nudged_day7_at: string | null;
+  nudged_day30_at: string | null;
+};
+
+export type TimeClaim = {
+  id: string;
+  found_post_id: string;
+  status: string;
+  created_at: string;
+  follow_up_answered_at: string | null;
+  reminded_24h_at: string | null;
+  reminded_72h_at: string | null;
+  /** C4 / C4b only apply while the post is with a finder who has an account. */
+  post_status: string;
+  post_has_finder: boolean;
+};
+
+export type TimeApproval = {
+  id: string;
+  approved_at: string;
+  collect_reminded_at: string | null;
+  post_status: string;
+  /** A return has been marked (RT3 applies instead). */
+  has_return: boolean;
+};
+
+export type TimeReturn = {
+  id: string;
+  marked_at: string;
+  owner_confirmed_at: string | null;
+  disputed: boolean;
+  removed_at: string | null;
+  post_status: string;
+};
+
+export type TimeLostReport = {
+  id: string;
+  status: string;
+  expires_at: string;
+  reminded_at: string | null;
+};
+
+export type TimeRows = {
+  posts: TimePost[];
+  claims: TimeClaim[];
+  approvals: TimeApproval[];
+  returns: TimeReturn[];
+  lostReports: TimeLostReport[];
+};
+
+export type TimeActionKind =
+  | "post_nudge_day7"
+  | "post_nudge_day30"
+  | "post_close"
+  | "claim_remind_24h"
+  | "claim_remind_72h"
+  | "finder_silent"
+  | "approval_remind"
+  | "approval_lapse"
+  | "return_unconfirmed"
+  | "lost_remind"
+  | "lost_expire";
+
+/** id: the found post (post_*, finder_silent), the claim (claim_*, approval_*), the return or the lost report. */
+export type TimeAction = { kind: TimeActionKind; id: string };
+
+/** E1 / E2 / D4: what a found post needs now. Closing wins over nudging. */
+export function postActions(post: TimePost, now: Date): TimeAction[] {
+  if (!isOpenStatus(post.status)) return [];
+  if (now.getTime() >= ms(post.closes_at)) return [{ kind: "post_close", id: post.id }];
+  // Nudges are for a finder who has the item: desk, left-in-place and seeded posts have nobody to ask.
+  if (post.status !== "with_finder" || !post.finder_id) return [];
+  if (atLeast(post.created_at, now, NUDGE_SECOND_DAYS * DAY_MS)) {
+    return post.nudged_day30_at ? [] : [{ kind: "post_nudge_day30", id: post.id }];
+  }
+  if (atLeast(post.created_at, now, NUDGE_FIRST_DAYS * DAY_MS)) {
+    return post.nudged_day7_at ? [] : [{ kind: "post_nudge_day7", id: post.id }];
+  }
+  return [];
+}
+
+/** When the finder's clock on a claim started: the claim, or the claimant's answer to a follow-up. */
+export function claimWaitingSince(claim: { created_at: string; follow_up_answered_at?: string | null }): string {
+  return claim.follow_up_answered_at ?? claim.created_at;
+}
+
+function waitsOnFinder(claim: TimeClaim): boolean {
+  return claim.status === "pending" && claim.post_status === "with_finder" && claim.post_has_finder;
+}
+
+/** C4b: this claim has waited 7 days, so the post's pending claims lapse. */
+export function isFinderSilent(claim: TimeClaim, now: Date): boolean {
+  return waitsOnFinder(claim) && atLeast(claimWaitingSince(claim), now, FINDER_SILENT_DAYS * DAY_MS);
+}
+
+/** C4: reminders for one pending claim. C4b is per post (timeActions). */
+export function claimActions(claim: TimeClaim, now: Date): TimeAction[] {
+  if (!waitsOnFinder(claim) || isFinderSilent(claim, now)) return [];
+  const since = claimWaitingSince(claim);
+  if (atLeast(since, now, CLAIM_REMIND_SECOND_HOURS * HOUR_MS)) {
+    return claim.reminded_72h_at ? [] : [{ kind: "claim_remind_72h", id: claim.id }];
+  }
+  if (atLeast(since, now, CLAIM_REMIND_FIRST_HOURS * HOUR_MS)) {
+    return claim.reminded_24h_at ? [] : [{ kind: "claim_remind_24h", id: claim.id }];
+  }
+  return [];
+}
+
+/** C5: an approved claim nobody has marked returned. */
+export function approvalActions(approval: TimeApproval, now: Date): TimeAction[] {
+  if (approval.post_status !== "claimed" || approval.has_return) return [];
+  if (atLeast(approval.approved_at, now, COLLECT_LAPSE_DAYS * DAY_MS)) return [{ kind: "approval_lapse", id: approval.id }];
+  if (atLeast(approval.approved_at, now, COLLECT_REMIND_HOURS * HOUR_MS)) {
+    return approval.collect_reminded_at ? [] : [{ kind: "approval_remind", id: approval.id }];
+  }
+  return [];
+}
+
+/** RT3: a return the finder marked and the owner hasn't confirmed. Disputed ones wait for the founder (RT4). */
+export function returnActions(ret: TimeReturn, now: Date): TimeAction[] {
+  if (ret.owner_confirmed_at || ret.disputed || ret.removed_at || ret.post_status !== "claimed") return [];
+  return atLeast(ret.marked_at, now, RETURN_CONFIRM_DAYS * DAY_MS) ? [{ kind: "return_unconfirmed", id: ret.id }] : [];
+}
+
+/** L7: "Still looking?" 5 days before expiry (day 25), expire at expires_at (day 30). */
+export function lostReportActions(report: TimeLostReport, now: Date): TimeAction[] {
+  if (report.status !== "open") return [];
+  if (now.getTime() >= ms(report.expires_at)) return [{ kind: "lost_expire", id: report.id }];
+  if (isLostReportEnding(report, now) && !report.reminded_at) return [{ kind: "lost_remind", id: report.id }];
+  return [];
+}
+
+/** Every action due now. A post that closes needs nothing else; a post whose claims lapse gets no reminders. */
+export function timeActions(rows: TimeRows, now: Date): TimeAction[] {
+  const actions: TimeAction[] = [];
+  const closing = new Set<string>();
+  for (const post of rows.posts) {
+    const due = postActions(post, now);
+    if (due.some((a) => a.kind === "post_close")) closing.add(post.id);
+    actions.push(...due);
+  }
+
+  const claims = rows.claims.filter((c) => !closing.has(c.found_post_id));
+  const silent = new Set(claims.filter((c) => isFinderSilent(c, now)).map((c) => c.found_post_id));
+  for (const postId of silent) actions.push({ kind: "finder_silent", id: postId });
+  for (const claim of claims) {
+    if (!silent.has(claim.found_post_id)) actions.push(...claimActions(claim, now));
+  }
+
+  for (const approval of rows.approvals) actions.push(...approvalActions(approval, now));
+  for (const ret of rows.returns) actions.push(...returnActions(ret, now));
+  for (const report of rows.lostReports) actions.push(...lostReportActions(report, now));
+  return actions;
+}
+
+/** C4 on the claim page: the finder hasn't answered in 72 hours (the claimant was told). */
+export function isFinderSlowToReply(
+  claim: { status: string; created_at: string; follow_up_answered_at?: string | null },
+  now: Date,
+): boolean {
+  return claim.status === "pending" && atLeast(claimWaitingSince(claim), now, CLAIM_REMIND_SECOND_HOURS * HOUR_MS);
+}
+
+/** "Still have it?" can be answered once the post is a week old, or after its claims timed out (E1, C4b). */
+export function canAnswerStillHaveIt(
+  post: { status: string; closes_at: string; created_at: string; finder_unresponsive: boolean },
+  now: Date,
+): boolean {
+  if (post.status !== "with_finder" || !isOpen(post, now)) return false;
+  return post.finder_unresponsive || atLeast(post.created_at, now, NUDGE_FIRST_DAYS * DAY_MS);
+}
+
+/** L7: from the day-25 reminder on, the report offers "Keep looking for 30 more days". */
+export function isLostReportEnding(report: { status: string; expires_at: string }, now: Date): boolean {
+  return report.status === "open" && now.getTime() >= ms(report.expires_at) - LOST_REMIND_DAYS_BEFORE * DAY_MS;
 }
