@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RotateCw, SendHorizontal, ShieldCheck, X } from "lucide-react";
+import { pushNewAlerts } from "@/app/alerts/actions";
 import { createClient } from "@/lib/supabase/client";
 import {
   COUNTER_FROM,
@@ -221,6 +222,8 @@ export function ChatRoom({
     merge([data]);
     setDraft("");
     setSendState("idle");
+    // The database wrote the other person's alert; ask the server to push it now.
+    void pushNewAlerts().catch(() => {});
     if (phoneTip === "showing") setPhoneTip("seen");
   }
 

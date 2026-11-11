@@ -10,6 +10,7 @@ import { quietLink } from "@/components/claims/styles";
 import { BlockTag } from "@/components/found/BlockTag";
 import { CategoryIcon } from "@/components/found/CategoryIcon";
 import { DeskCard } from "@/components/found/DeskCard";
+import { markAlertsSeen } from "@/lib/alerts/seen";
 import { getAccount } from "@/lib/auth/account";
 import { isProfileComplete } from "@/lib/auth/profile";
 import { claimPhotoUrl, getClaimQuestion, getMyClaimLimitState, getMyClaims, type MyClaim } from "@/lib/claims/data";
@@ -62,7 +63,11 @@ export default async function ClaimPage({ params }: PageProps<"/item/[shortId]/c
     );
   }
 
-  const [question, myClaims] = await Promise.all([getClaimQuestion(shortId), getMyClaims(shortId)]);
+  const [question, myClaims] = await Promise.all([
+    getClaimQuestion(shortId),
+    getMyClaims(shortId),
+    markAlertsSeen(account.id, `/item/${shortId}/claim`),
+  ]);
 
   if (question?.is_own) {
     return (

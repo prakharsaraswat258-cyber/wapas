@@ -7,6 +7,7 @@ import { BlockTag } from "@/components/found/BlockTag";
 import { CategoryIcon } from "@/components/found/CategoryIcon";
 import { ReviewClaims } from "@/components/claims/ReviewClaims";
 import { DeletePost, MyPostEditor } from "@/components/me/MyPostEditor";
+import { markAlertsSeen } from "@/lib/alerts/seen";
 import { getAccount } from "@/lib/auth/account";
 import { getClaimsOnMyPost } from "@/lib/claims/data";
 import { isProfileComplete } from "@/lib/auth/profile";
@@ -43,6 +44,7 @@ export default async function Page({ params }: PageProps<"/me/found/[shortId]">)
 
   const mine = await getMyPost(account.id, shortId);
   if (!mine) notFound();
+  await markAlertsSeen(account.id, `/me/found/${shortId}`);
   const { post, answer } = mine;
   const reviewing = post.status === "with_finder" || post.status === "claimed";
   // Claimed or returned: the approved claim's handover (Mark returned, B-2).

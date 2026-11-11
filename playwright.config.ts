@@ -24,5 +24,8 @@ export default defineConfig({
     command: 'npm run dev',
     url: 'http://localhost:3000',
     reuseExistingServer: true,
+    // Phase 08: emails stay in memory, and the tick may be given a fake time.
+    // An already-running dev server needs these set itself.
+    env: { EMAIL_DRIVER: 'test', ALLOW_TICK_NOW: '1' },
   },
 })

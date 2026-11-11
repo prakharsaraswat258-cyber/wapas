@@ -7,7 +7,9 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.{ts,tsx}', 'tests/db/**/*.test.ts'],
-    // The db tests talk to the dev Supabase project.
+    // The db tests talk to the dev Supabase project. One file at a time: run
+    // together they open too many connections and time out on slow networks.
+    fileParallelism: false,
     testTimeout: 20_000,
     hookTimeout: 30_000,
   },

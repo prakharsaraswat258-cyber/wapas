@@ -8,6 +8,7 @@ import { isProfileComplete } from "@/lib/auth/profile";
 import { nearestDesk } from "@/lib/desks";
 import { getReferenceData, PHOTO_BUCKET, PRIVATE_PHOTO_BUCKET } from "@/lib/found/data";
 import { isHandover } from "@/lib/found/post-rules";
+import { pushAfterResponse } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/server";
 
 // Finder actions on their own posts (F31: edit, close, delete). All go through
@@ -64,6 +65,7 @@ export async function editFoundPost(_prev: EditState, formData: FormData): Promi
     return { message: null, error: "That didn't save. Try again." };
   }
   await logActivity(account.id, "post_edited", { status }, { type: "found_post", id });
+  pushAfterResponse();
   refresh();
   return { message: "Saved.", error: null };
 }
@@ -86,6 +88,7 @@ export async function closeFoundPost(id: string, reason: CloseReason): Promise<E
     .select("id");
   if (error || !data?.length) return { message: null, error: "That didn't close. Try again." };
   await logActivity(account.id, "post_closed", { reason }, { type: "found_post", id });
+  pushAfterResponse();
   refresh();
   return { message: "Closed. Thanks for letting us know.", error: null };
 }
@@ -111,6 +114,7 @@ export async function deleteFoundPost(id: string): Promise<EditState> {
     const { error: storageError } = await supabase.storage.from(bucket).remove(paths);
     if (storageError) console.error(`Photo delete from ${bucket} failed:`, storageError.message);
   }
+  pushAfterResponse();
   await logActivity(account.id, "post_deleted", { short_id: removed.short_id }, { type: "found_post", id });
   redirect("/me");
 }

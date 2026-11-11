@@ -9,6 +9,7 @@ import { CategoryIcon } from "@/components/found/CategoryIcon";
 import { DeskCard } from "@/components/found/DeskCard";
 import { quietLink } from "@/components/claims/styles";
 import { logActivity } from "@/lib/activity";
+import { markAlertsSeen } from "@/lib/alerts/seen";
 import { getAccount } from "@/lib/auth/account";
 import { isProfileComplete } from "@/lib/auth/profile";
 import { getChat, getMessages, type Chat } from "@/lib/chat/data";
@@ -42,6 +43,7 @@ export default async function Page({ params }: PageProps<"/chat/[claimId]">) {
 
   const chat = await getChat(claimId);
   if (!chat) notFound();
+  await markAlertsSeen(account.id, `/chat/${claimId}`);
 
   const { blocks, categories, desks } = await getReferenceData();
   const block = blocks.find((b) => b.id === chat.block_id) ?? null;

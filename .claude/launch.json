@@ -4,7 +4,23 @@
     {
       "name": "wapas-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "wapas-dev-test-email",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "env": {
+        "EMAIL_DRIVER": "test",
+        "ALLOW_TICK_NOW": "1"
+      },
       "port": 3000
     }
   ]

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Next, Bricolage_Grotesque } from "next/font/google";
+import { ServiceWorkerSetup } from "@/components/alerts/ServiceWorkerSetup";
 import { BottomBar } from "@/components/shell/BottomBar";
 import { Footer } from "@/components/shell/Footer";
 import { Header } from "@/components/shell/Header";
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Footer />
         </div>
         <BottomBar />
+        <ServiceWorkerSetup />
       </body>
     </html>
   );

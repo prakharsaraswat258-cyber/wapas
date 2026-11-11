@@ -390,6 +390,11 @@ describe('claim limits (rule C2)', () => {
       .eq('action', 'claim_limit_reached')
     expect(log).toEqual([{ action: 'claim_limit_reached', target_id: posts[3].id }])
 
+    // Phase 08: the hit also raises a founder alert, for the founder's email.
+    const { data: alerts } = await admin.from('founder_alerts').select('kind, emailed_at').eq('found_post_id', posts[3].id)
+    expect(alerts).toEqual([{ kind: 'claim_limit_reached', emailed_at: null }])
+    await admin.from('founder_alerts').delete().eq('found_post_id', posts[3].id)
+
     // Withdrawing doesn't lift the pause.
     const { data: open } = await shopper.client.from('claims').select('id').eq('found_post_id', posts[0].id).single()
     expect((await shopper.client.rpc('withdraw_claim', { p_claim_id: open!.id })).error).toBeNull()

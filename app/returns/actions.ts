@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { getAccount } from "@/lib/auth/account";
 import { isProfileComplete } from "@/lib/auth/profile";
+import { pushAfterResponse } from "@/lib/notify";
 import { cleanThankYou } from "@/lib/returns/rules";
 import { createClient } from "@/lib/supabase/server";
 
@@ -36,6 +37,7 @@ async function run(claimId: string, call: () => PromiseLike<{ error: PostgrestEr
   if (!UUID.test(claimId)) return fail("Something went wrong. Try again.");
   const { error } = await call();
   if (error) return explain(error, fallback);
+  pushAfterResponse();
   refresh();
   return ok;
 }

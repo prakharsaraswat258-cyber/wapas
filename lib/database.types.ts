@@ -268,6 +268,27 @@ export type Database = {
           },
         ]
       }
+      email_pause: {
+        Row: {
+          id: number
+          paused_until: string | null
+          reason: string | null
+          updated_at: string
+        }
+        Insert: {
+          id?: number
+          paused_until?: string | null
+          reason?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          paused_until?: string | null
+          reason?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       found_post_secrets: {
         Row: {
           answer: string
@@ -554,6 +575,44 @@ export type Database = {
           status?: string
         }
         Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       returns: {
         Row: {

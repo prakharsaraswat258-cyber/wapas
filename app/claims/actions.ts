@@ -9,6 +9,7 @@ import { claimLimitLine, sentLine } from "@/lib/claims/present";
 import { nearestDesk } from "@/lib/desks";
 import { formatDate } from "@/lib/format/time";
 import { getReferenceData } from "@/lib/found/data";
+import { pushAfterResponse } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/server";
 
 // Claim state changes (rules C1-C3). Every one goes through a database
@@ -52,10 +53,12 @@ export async function sendClaim(shortId: string, answer: string, note: string): 
   const result = data?.[0];
   if (!result) return fail("That didn't send. Try again.");
   if (result.outcome === "limit" || result.outcome === "paused") {
+    pushAfterResponse();
     refresh();
     return fail(claimLimitLine(formatDate(result.paused_until)));
   }
   const { data: question } = await supabase.rpc("get_claim_question", { p_short_id: shortId });
+  pushAfterResponse();
   refresh();
   return ok(sentLine(question?.[0]?.finder_first_name ?? "the finder"));
 }
@@ -66,6 +69,7 @@ export async function withdrawClaim(claimId: string): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("withdraw_claim", { p_claim_id: claimId });
   if (error) return explain(error, "That didn't withdraw. Try again.");
+  pushAfterResponse();
   refresh();
   return ok("Withdrawn.");
 }
@@ -76,6 +80,7 @@ export async function answerFollowUp(claimId: string, answer: string): Promise<A
   const supabase = await createClient();
   const { error } = await supabase.rpc("answer_follow_up", { p_claim_id: claimId, p_answer: text(answer) });
   if (error) return explain(error, "That didn't send. Try again.");
+  pushAfterResponse();
   refresh();
   return ok("Sent.");
 }
@@ -86,6 +91,7 @@ export async function approveClaim(claimId: string): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("approve_claim", { p_claim_id: claimId });
   if (error) return explain(error, "That didn't save. Try again.");
+  pushAfterResponse();
   refresh();
   return ok("Done. We've told them.");
 }
@@ -96,6 +102,7 @@ export async function rejectClaim(claimId: string): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("reject_claim", { p_claim_id: claimId });
   if (error) return explain(error, "That didn't save. Try again.");
+  pushAfterResponse();
   refresh();
   return ok("Done. We've let them know kindly.");
 }
@@ -106,6 +113,7 @@ export async function askFollowUp(claimId: string, question: string): Promise<Ac
   const supabase = await createClient();
   const { error } = await supabase.rpc("ask_follow_up", { p_claim_id: claimId, p_question: text(question) });
   if (error) return explain(error, "That didn't send. Try again.");
+  pushAfterResponse();
   refresh();
   return ok("Asked. We'll tell you when they answer.");
 }
@@ -140,6 +148,7 @@ export async function dropAtNearestDesk(postId: string): Promise<ActionResult> {
   });
   if (error) return explain(error, "That didn't save. Try again.");
   await logActivity(account.id, "post_edited", { status: "at_desk", via: "cant_tell" }, { type: "found_post", id: postId });
+  pushAfterResponse();
   refresh();
   return ok(`Thanks. It's now at ${desk.name}.`);
 }

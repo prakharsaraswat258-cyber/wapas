@@ -110,3 +110,52 @@ export function pointsForReturn(
   );
   return rewardedRecently ? 0 : RETURN_POINTS;
 }
+
+// ---------------------------------------------------------------------------
+// Alerts (N1 / D2)
+// ---------------------------------------------------------------------------
+
+const MINUTE_MS = 60 * 1000;
+/** A pushed alert still unread after this long is emailed too. */
+export const PUSH_GRACE_MINUTES = 30;
+/** Pushes are sent for alerts this recent; older ones are left to email. */
+export const PUSH_WINDOW_MINUTES = 30;
+/** India has one time zone and no daylight saving: UTC+5:30. */
+const KOLKATA_OFFSET_MS = 330 * MINUTE_MS;
+
+export type AlertTimes = {
+  created_at: string | Date;
+  pushed_at: string | Date | null;
+  emailed_at: string | Date | null;
+  read_at: string | Date | null;
+};
+
+/**
+ * Whether the email fallback should send this alert now. Never for one that's
+ * read or already emailed. With push off it goes on the next tick; with push
+ * on, only once it has been unread for more than 30 minutes since the push
+ * (or since it was made, if no push got through).
+ */
+export function isEmailDue(alert: AlertTimes, pushOn: boolean, now: Date): boolean {
+  if (alert.read_at !== null || alert.emailed_at !== null) return false;
+  if (!pushOn) return true;
+  const since = new Date(alert.pushed_at ?? alert.created_at).getTime();
+  return now.getTime() - since > PUSH_GRACE_MINUTES * MINUTE_MS;
+}
+
+/** Alerts made after this are still worth a push; older ones wait for email. */
+export function pushWindowStart(now: Date): Date {
+  return new Date(now.getTime() - PUSH_WINDOW_MINUTES * MINUTE_MS);
+}
+
+/** Midnight at the start of the next day in Kolkata, as a UTC instant. */
+export function nextKolkataMidnight(now: Date): Date {
+  const local = now.getTime() + KOLKATA_OFFSET_MS;
+  const nextLocalDay = Math.floor(local / DAY_MS) * DAY_MS + DAY_MS;
+  return new Date(nextLocalDay - KOLKATA_OFFSET_MS);
+}
+
+/** Whether email sending is paused (the provider's daily cap was hit). */
+export function isEmailPaused(pausedUntil: string | Date | null, now: Date): boolean {
+  return pausedUntil !== null && new Date(pausedUntil).getTime() > now.getTime();
+}

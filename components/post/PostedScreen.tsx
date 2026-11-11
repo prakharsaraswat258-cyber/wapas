@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Share2 } from "lucide-react";
+import { AlertsPrompt } from "@/components/alerts/AlertsPrompt";
 import { BlockTag } from "@/components/found/BlockTag";
 import { secondsLabel } from "@/lib/rules/post-timer";
 import type { Handover } from "@/lib/found/post-rules";
@@ -40,6 +41,11 @@ export function PostedScreen({
       <p className="mt-2 font-display text-h2 font-bold text-ink">Thank you, {firstName}.</p>
       {signedInDuringPost && <p className="mt-1 text-small text-stone">Timer doesn&apos;t count signing in.</p>}
       <p className="mt-6 text-body text-ink">{next}</p>
+      {status === "with_finder" && (
+        <div className="mt-4 empty:hidden">
+          <AlertsPrompt line="Turn on alerts so you see claims" />
+        </div>
+      )}
 
       <div className="mt-8 flex flex-col gap-3">
         <a

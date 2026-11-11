@@ -16,7 +16,7 @@ const anon = createClient<Database>(requireEnv('NEXT_PUBLIC_SUPABASE_URL'), requ
   global: { fetch: fetchWithRetry },
 })
 
-const PUBLIC_TABLES = ['profiles', 'blocks', 'desks', 'categories', 'found_posts', 'found_post_secrets', 'activity_log', 'claims', 'notifications', 'messages', 'returns', 'badges', 'founder_alerts'] as const
+const PUBLIC_TABLES = ['profiles', 'blocks', 'desks', 'categories', 'found_posts', 'found_post_secrets', 'activity_log', 'claims', 'notifications', 'messages', 'returns', 'badges', 'founder_alerts', 'push_subscriptions', 'email_pause'] as const
 
 const tag = `rls-${Date.now().toString(36)}`
 const ids = {} as {
@@ -171,6 +171,8 @@ describe('anon writes', () => {
       returns: { marked_by: 'owner', owner_confirmed_at: new Date().toISOString() },
       badges: { person_id: '00000000-0000-0000-0000-000000000000', level: 1 },
       founder_alerts: { kind: 'sneaky' },
+      push_subscriptions: { user_id: '00000000-0000-0000-0000-000000000000', endpoint: 'https://push.example.test/sneaky', p256dh: 'x', auth: 'x' },
+      email_pause: { id: 1 },
     }
     for (const table of PUBLIC_TABLES) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

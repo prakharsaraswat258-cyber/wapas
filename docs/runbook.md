@@ -95,3 +95,26 @@ values (null, 'user_banned', 'profile', '<user id>', '{"reason": "fake return, s
 
 The proxy signs a banned user out on their next request, and every write
 policy refuses them.
+
+## Alerts and email (phase 08)
+
+**Turn on the 5-minute tick** (phase 13, after the site is deployed): open
+`supabase/cron/schedule-tick.sql`, put in the real site URL and `CRON_SECRET`,
+and run it once in the production project's SQL editor. Never commit those
+values. The file's comments show how to check runs, change the URL and stop it.
+
+**Founder emails** go to `FOUNDER_EMAIL`: disputed returns (RT4) and claim-limit
+hits (C2). Each one is a `founder_alerts` row; set `resolved_at` once sorted.
+
+**"EMAIL IS NOT SENDING" in the host's logs:** the Gmail login failed (a changed
+Google password revokes App Passwords). Make a new App Password, update
+`SMTP_PASS` on the host. Nothing is lost: the alerts wait and go on the next tick.
+
+**Gmail's daily cap:** when Gmail refuses a send for its daily limit, email
+pauses until midnight (Kolkata); the inbox and push carry on. To check or end
+the pause early:
+
+```sql
+select paused_until, reason from public.email_pause;
+update public.email_pause set paused_until = null where id = 1;
+```

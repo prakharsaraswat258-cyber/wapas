@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { AlertsPrompt } from "@/components/alerts/AlertsPrompt";
 import { SignInPrompt } from "@/components/auth/SignInPrompt";
 import { MarkInboxRead } from "@/components/inbox/MarkInboxRead";
 import { getAccount } from "@/lib/auth/account";
@@ -32,6 +33,9 @@ export default async function Page() {
   return (
     <section className="px-side pt-8 pb-12">
       <h1 className="font-display text-h1 font-bold text-ink">Inbox</h1>
+      <div className="mt-4 empty:hidden">
+        <AlertsPrompt line="Turn on alerts so you don't miss a claim" />
+      </div>
       {items.length === 0 ? (
         <p className="mt-2 text-stone">No updates yet.</p>
       ) : (
