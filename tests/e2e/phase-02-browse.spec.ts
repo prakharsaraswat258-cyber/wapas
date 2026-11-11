@@ -1,17 +1,20 @@
 import { expect, test } from '@playwright/test'
 import { formatDate } from '../../lib/format/time'
 
+const FIRST_COMPILE = { timeout: 20_000 }
+
 const INDEPENDENCE_LINE =
   'Made by an LPU student. Not affiliated with or endorsed by Lovely Professional University.'
 
 test('filter the feed by Block 34 and open the water bottle at the desk', async ({ page }) => {
+  test.slow()
   await page.goto('/')
 
   await page.getByRole('navigation', { name: 'Filter by block' }).getByRole('link', { name: 'Block 34', exact: true }).click()
   await expect(page).toHaveURL(/[?&]block=block-34\b/)
 
   const cards = page.getByRole('list', { name: 'Found items' }).getByRole('listitem')
-  await expect(cards.first()).toBeVisible()
+  await expect(cards.first()).toBeVisible(FIRST_COMPILE)
   const count = await cards.count()
   expect(count).toBeGreaterThan(0)
   for (let i = 0; i < count; i++) {
@@ -20,8 +23,8 @@ test('filter the feed by Block 34 and open the water bottle at the desk', async 
   }
 
   await cards.filter({ hasText: 'Water bottle' }).getByRole('link').click()
-  await expect(page).toHaveURL(/\/item\/[a-z0-9]{8}$/)
-  await expect(page.getByRole('heading', { level: 1, name: 'Water bottle' })).toBeVisible()
+  await expect(page).toHaveURL(/\/item\/[a-z0-9]{8}$/, FIRST_COMPILE)
+  await expect(page.getByRole('heading', { level: 1, name: 'Water bottle' })).toBeVisible(FIRST_COMPILE)
 
   // Seeded desk: last checked 2 days ago (Kolkata date).
   const lastChecked = formatDate(new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10))
@@ -52,20 +55,21 @@ test('item pages carry WhatsApp preview tags', async ({ page }) => {
 })
 
 test('an ID card never shows its photo and names only the initial', async ({ page }) => {
+  test.slow()
   await page.goto('/?category=id-card')
   const card = page.getByRole('list', { name: 'Found items' }).getByRole('listitem').first()
-  await expect(card).toContainText('name starts with P')
+  await expect(card).toContainText('name starts with P', FIRST_COMPILE)
   await expect(card).toContainText('Photo hidden to protect the owner')
   await expect(card.locator('img')).toHaveCount(0)
 
   await card.getByRole('link').click()
-  await expect(page.getByRole('heading', { level: 1, name: 'ID card' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'ID card' })).toBeVisible(FIRST_COMPILE)
   await expect(page.locator('main img')).toHaveCount(0)
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'ID card found in Block 33')
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', /Name starts with P\./)
   await expect(page.locator('meta[property="og:image"]')).toHaveCount(0)
-  // With the finder: claiming is not open yet, and the button says so.
-  await expect(page.getByRole('button', { name: /This is mine.*Claiming opens soon/ })).toBeDisabled()
+  // With the finder: "This is mine" is visible (claiming opened in phase 05).
+  await expect(page.getByRole('button', { name: 'This is mine' })).toBeVisible()
 })
 
 test('older open posts leave the feed but stay on the block desk page', async ({ page }) => {
@@ -95,6 +99,7 @@ test('unknown items get a friendly 404', async ({ page }) => {
 })
 
 test('every public page ends with the independence line', async ({ page }) => {
+  test.slow()
   for (const path of ['/', '/desks', '/desks/block-34', '/how-it-works', '/about', '/safety', '/privacy', '/terms', '/found/new']) {
     await page.goto(path)
     await expect(page.getByText(INDEPENDENCE_LINE), path).toBeVisible()
