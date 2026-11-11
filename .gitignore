@@ -17,6 +17,9 @@ build/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
+.open-next/
+.wrangler/
+Microsoft/
 
 # Tests
 test-results/

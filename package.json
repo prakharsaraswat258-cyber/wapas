@@ -14,7 +14,10 @@
     "e2e": "playwright test",
     "db:types": "tsx scripts/db-types.ts",
     "seed:dev": "tsx scripts/seed-dev.ts",
-    "tick": "tsx scripts/tick.ts"
+    "tick": "tsx scripts/tick.ts",
+    "build:cf": "opennextjs-cloudflare build",
+    "preview:cf": "opennextjs-cloudflare preview",
+    "deploy:cf": "opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -28,6 +31,7 @@
     "web-push": "3.6.7"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.20.16",
     "@playwright/test": "1.64.1",
     "@tailwindcss/turbopack": "4.3.4",
     "@testing-library/dom": "10.4.2",
@@ -46,6 +50,7 @@
     "tsx": "4.23.15",
     "typescript": "5.9.3",
     "vite-tsconfig-paths": "6.1.1",
-    "vitest": "5.1.0"
+    "vitest": "5.1.0",
+    "wrangler": "4.160.1"
   }
 }
