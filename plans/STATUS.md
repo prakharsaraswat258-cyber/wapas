@@ -24,6 +24,8 @@ Blueprint slices → phases: slice 1 → 02 · slice 2 → 03 (sign-in) + 04 (po
 - **Email:** free to start: a separate Wapas Gmail account via SMTP (App Password), for Supabase sign-in codes and alert emails. Students will see that address. Move to a domain + HTTP email API later (needed for Cloudflare, nicer for posters).
 - **Check command:** `npm run check` (typecheck + lint + unit tests). End-to-end: `npm run e2e`.
 - Blueprint decisions D1–D4 are already made (see `docs/blueprint/06-rules.md`).
+- **Launch host (12 Nov 2026, founder):** phase 13 launches on **Cloudflare Workers** (OpenNext, already deployed at `wapas.prakharsaraswat258.workers.dev`), not Vercel. Phase 13 swaps its Vercel steps for Cloudflare ones: env vars and secrets via Wrangler/dashboard, a preview Worker against `wapas-dev` for e2e, `npx wrangler deploy` for release. Consequences to settle in phase 13: nodemailer SMTP can't run on Workers, so `lib/email.ts` needs an HTTP email API driver, which needs a domain; check the 3 MiB free-plan Worker limit and where requests are served from (Marseille was seen on 12 Nov). Azure stays a possible later move.
+- **Still needed before phase 13 starts:** `wapas-prod` Supabase project (Mumbai), customer check run or skipped in writing, domain decision.
 
 ## Pending installs
 Approved by the founder on 3 Nov 2026. Not installed yet: this kit was written from a session that couldn't run commands on the laptop. Run these **on the laptop, before phase 01**, in a terminal opened in this folder:
