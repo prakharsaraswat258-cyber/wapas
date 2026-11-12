@@ -1,6 +1,6 @@
 import { Bone, CardListSkeleton, SkeletonRegion } from "@/components/shell/Skeleton";
 
-export default function Loading() {
+export default function BlockSkeleton() {
   return (
     <SkeletonRegion label="Loading desks" className="px-side pt-6 pb-10">
       <Bone className="h-8 w-28 rounded-pill" />

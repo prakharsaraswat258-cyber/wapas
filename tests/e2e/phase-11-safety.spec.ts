@@ -180,7 +180,8 @@ test('three reports from three accounts hide a post from the feed and search, an
   await expect(page.locator(itemLink)).toHaveCount(0)
   await page.goto(`/item/${shortId}`)
   await expect(page.getByRole('heading', { name: 'This post is being checked.' })).toBeVisible()
-  await expect(page.getByRole('img')).toHaveCount(0)
+  // Within the page: the Next dev-tools logo (an <svg> in its own portal) counts as an img.
+  await expect(page.getByRole('main').getByRole('img')).toHaveCount(0)
 
   // One founder email per report (sent just after each response), each with the reason and a link.
   await expect

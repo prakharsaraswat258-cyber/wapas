@@ -1,6 +1,6 @@
 import { Bone, SkeletonRegion } from "@/components/shell/Skeleton";
 
-export default function Loading() {
+export default function MyPostSkeleton() {
   return (
     <SkeletonRegion label="Loading your post" className="px-side pt-4 pb-12">
       <Bone className="h-6 w-16" />

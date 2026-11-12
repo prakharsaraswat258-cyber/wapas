@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ArrowLeft, ChevronRight, EyeOff, KeyRound, MapPin } from "lucide-react";
 import { SignInPrompt } from "@/components/auth/SignInPrompt";
 import { BlockTag } from "@/components/found/BlockTag";
@@ -15,6 +16,7 @@ import { nearestDesk } from "@/lib/desks";
 import { formatDate, timeAgo } from "@/lib/format/time";
 import { getReferenceData } from "@/lib/found/data";
 import { getMyPost, myPhotoUrl } from "@/lib/found/mine";
+import MyPostSkeleton from "./skeleton";
 import { isHandover } from "@/lib/found/post-rules";
 import { ID_CARD_SLUG, myStatusLine } from "@/lib/found/present";
 import { canAnswerStillHaveIt, isOpen, isOpenStatus } from "@/lib/rules/time";
@@ -28,7 +30,20 @@ export const metadata: Metadata = { title: "Your found item · Wapas", robots: {
 // hidden question and answer (visible to the finder only), edit, close, delete.
 // F-3: claims to review while the finder has it (none at a desk or left where
 // found: the desk or the spot does the check).
-export default async function Page({ params }: PageProps<"/me/found/[shortId]">) {
+// "Is this my post?" is decided before anything streams, so it's a real 404
+// otherwise (getAccount and getMyPost are cached; PostBody reuses them).
+export default async function Page(props: PageProps<"/me/found/[shortId]">) {
+  const { shortId } = await props.params;
+  const account = await getAccount();
+  if (account && isProfileComplete(account.profile) && !(await getMyPost(account.id, shortId))) notFound();
+  return (
+    <Suspense fallback={<MyPostSkeleton />}>
+      <PostBody {...props} />
+    </Suspense>
+  );
+}
+
+async function PostBody({ params }: PageProps<"/me/found/[shortId]">) {
   const { shortId } = await params;
   const account = await getAccount();
   if (!account || !isProfileComplete(account.profile)) {

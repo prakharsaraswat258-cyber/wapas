@@ -102,7 +102,8 @@ test('every public page ends with the independence line', async ({ page }) => {
   test.slow()
   for (const path of ['/', '/desks', '/desks/block-34', '/how-it-works', '/about', '/safety', '/privacy', '/terms', '/found/new']) {
     await page.goto(path)
-    await expect(page.getByText(INDEPENDENCE_LINE), path).toBeVisible()
+    // In the footer (CLAUDE.md: every public page footer ends with it); /privacy also repeats it in the page.
+    await expect(page.getByRole('contentinfo').getByText(INDEPENDENCE_LINE), path).toBeVisible()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(overflow, path).toBeLessThanOrEqual(0)
   }

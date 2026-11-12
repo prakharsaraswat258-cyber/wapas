@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { after } from "next/server";
 import { ArrowLeft, EyeOff, MessageCircleOff, ScanFace, ShieldAlert } from "lucide-react";
 import { SignInPrompt } from "@/components/auth/SignInPrompt";
@@ -16,6 +17,7 @@ import { markAlertsSeen } from "@/lib/alerts/seen";
 import { getAccount } from "@/lib/auth/account";
 import { isProfileComplete } from "@/lib/auth/profile";
 import { getChat, getMessages, type Chat } from "@/lib/chat/data";
+import ChatSkeleton from "./skeleton";
 import { isChatOpen, quickReplies } from "@/lib/chat/rules";
 import { claimPhotoUrl } from "@/lib/claims/data";
 import { nearestDesk } from "@/lib/desks";
@@ -30,7 +32,20 @@ export const metadata: Metadata = { title: "Chat · Wapas", robots: { index: fal
 
 // B-1 Chat: the finder and the approved claimant agree where and when to meet
 // (rules P1, P2, C6). First names only; text only. Anyone else gets a 404.
-export default async function Page({ params }: PageProps<"/chat/[claimId]">) {
+// Whether this chat is mine is decided before anything streams, so anyone else
+// gets a real 404 (getAccount and getChat are cached; ChatBody reuses them).
+export default async function Page(props: PageProps<"/chat/[claimId]">) {
+  const { claimId } = await props.params;
+  const account = await getAccount();
+  if (account && isProfileComplete(account.profile) && !(await getChat(claimId))) notFound();
+  return (
+    <Suspense fallback={<ChatSkeleton />}>
+      <ChatBody {...props} />
+    </Suspense>
+  );
+}
+
+async function ChatBody({ params }: PageProps<"/chat/[claimId]">) {
   const { claimId } = await params;
   const account = await getAccount();
   if (!account || !isProfileComplete(account.profile)) {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Bone, SkeletonRegion } from "@/components/shell/Skeleton";
 
-export default function Loading() {
+export default function ItemSkeleton() {
   return (
     <SkeletonRegion label="Loading this item" className="pb-10">
       <div aria-hidden="true" className="aspect-[4/3] bg-line motion-safe:animate-pulse" />

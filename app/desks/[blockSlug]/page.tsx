@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
+import { cache, Suspense } from "react";
 import { BlockDesks } from "@/components/found/BlockDesks";
 import { BlockTag } from "@/components/found/BlockTag";
 import { FoundCard } from "@/components/found/FoundCard";
@@ -10,6 +10,7 @@ import { TellMeLink } from "@/components/lost/TellMeLink";
 import { getOpenPostsInBlock, getReferenceData } from "@/lib/found/data";
 import { olderTag } from "@/lib/lost/present";
 import { daysSince, isInRecentFeed } from "@/lib/rules/time";
+import BlockSkeleton from "./skeleton";
 
 const loadBlock = cache(async (slug: string) => {
   const ref = await getReferenceData();
@@ -27,7 +28,18 @@ export async function generateMetadata({ params }: PageProps<"/desks/[blockSlug]
   };
 }
 
-export default async function BlockDesksPage({ params }: PageProps<"/desks/[blockSlug]">) {
+// An unknown block is a real 404: decided before anything streams.
+export default async function BlockDesksPage(props: PageProps<"/desks/[blockSlug]">) {
+  const { blockSlug } = await props.params;
+  if (!(await loadBlock(blockSlug))) notFound();
+  return (
+    <Suspense fallback={<BlockSkeleton />}>
+      <BlockBody {...props} />
+    </Suspense>
+  );
+}
+
+async function BlockBody({ params }: PageProps<"/desks/[blockSlug]">) {
   const { blockSlug } = await params;
   const data = await loadBlock(blockSlug);
   if (!data) notFound();

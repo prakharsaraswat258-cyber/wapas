@@ -1,8 +1,7 @@
 // Phase 12: an opted-in finder with an owner-confirmed return shows on
 // /returners with first name and badge; one who didn't opt in doesn't. The
 // finder opts in from Me -> Points & badges. The block poster renders a QR
-// for the post form and prints on exactly one A4 page; an unknown block gets
-// the not-found page.
+// for the post form and prints on exactly one A4 page; an unknown block is a 404.
 import { expect, test, type Page } from '@playwright/test'
 import { loadEnvFiles } from '../../scripts/lib/env'
 import { createSeedClient } from '../../scripts/lib/seed-sample'
@@ -125,10 +124,7 @@ test('the block poster has a QR for the post form and prints on one A4 page', as
 })
 
 test('an unknown block has no poster', async ({ page }) => {
-  // The root loading.tsx streams every page, so Next sends the not-found page
-  // with status 200 and a noindex tag (Next docs: loading.md "Status codes").
-  await page.goto('/poster/no-such-block')
+  const response = await page.goto('/poster/no-such-block')
+  expect(response?.status()).toBe(404)
   await expect(page.getByRole('heading', { level: 1, name: "We couldn't find that" })).toBeVisible(FIRST_COMPILE)
-  await expect(page.getByRole('article')).toHaveCount(0)
-  await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toHaveCount(1)
 })

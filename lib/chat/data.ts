@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { ChatMessage } from "./rules";
 
@@ -43,13 +44,14 @@ export function isClaimId(value: string): boolean {
 }
 
 /** The chat, or null when I'm not one of its two people (the page shows a 404). */
-export async function getChat(claimId: string): Promise<Chat | null> {
+// cache(): the page's existence check and its streamed body share one read per request.
+export const getChat = cache(async (claimId: string): Promise<Chat | null> => {
   if (!isClaimId(claimId)) return null;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_chat", { p_claim_id: claimId });
   if (error) throw error;
   return ((data ?? [])[0] as Chat | undefined) ?? null;
-}
+});
 
 export const MESSAGE_COLUMNS = "id, sender_id, body, created_at, read_at";
 

@@ -1,6 +1,6 @@
 import { Bone, SkeletonRegion } from "@/components/shell/Skeleton";
 
-export default function Loading() {
+export default function ChatSkeleton() {
   return (
     <SkeletonRegion
       label="Loading this chat"

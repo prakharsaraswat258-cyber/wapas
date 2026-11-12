@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
+import { cache, Suspense } from "react";
 import { Clock, EyeOff, MapPin, SearchCheck, Share2 } from "lucide-react";
 import { BlockTag } from "@/components/found/BlockTag";
 import { CategoryIcon } from "@/components/found/CategoryIcon";
@@ -24,6 +24,7 @@ import {
   whatsappShareUrl,
 } from "@/lib/found/present";
 import { siteUrl } from "@/lib/site";
+import ItemSkeleton from "./skeleton";
 
 // One fetch per request, shared by generateMetadata and the page.
 const loadItem = cache(async (shortId: string) => {
@@ -79,7 +80,24 @@ export async function generateMetadata({ params }: PageProps<"/item/[shortId]">)
   };
 }
 
-export default async function ItemPage({ params }: PageProps<"/item/[shortId]">) {
+// A real 404 needs the answer before anything streams (Next docs, streaming.md
+// "The HTTP contract"), so the post is read first; everything else streams in
+// under the skeleton. loadItem is cached, so ItemBody doesn't read it again.
+export default async function ItemPage(props: PageProps<"/item/[shortId]">) {
+  const { shortId } = await props.params;
+  const item = await loadItem(shortId);
+  if (!item) {
+    if (await isPostHidden(shortId)) return <BeingChecked />;
+    notFound();
+  }
+  return (
+    <Suspense fallback={<ItemSkeleton />}>
+      <ItemBody {...props} />
+    </Suspense>
+  );
+}
+
+async function ItemBody({ params }: PageProps<"/item/[shortId]">) {
   const { shortId } = await params;
   const [item, account] = await Promise.all([loadItem(shortId), getAccount()]);
   if (!item) {

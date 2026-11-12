@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { PHOTO_BUCKET, PRIVATE_PHOTO_BUCKET, photoUrl } from "./data";
 
@@ -40,7 +41,8 @@ export async function getMyPosts(userId: string): Promise<MyPost[]> {
   return data as MyPost[];
 }
 
-export async function getMyPost(userId: string, shortId: string) {
+// cache(): the page's existence check and its streamed body share one read per request.
+export const getMyPost = cache(async (userId: string, shortId: string) => {
   if (!/^[a-z0-9]{8}$/.test(shortId)) return null;
   const supabase = await createClient();
   const { data: post, error } = await supabase
@@ -58,7 +60,7 @@ export async function getMyPost(userId: string, shortId: string) {
     .eq("found_post_id", post.id)
     .maybeSingle();
   return { post: post as MyPost, answer: secret?.answer ?? null };
-}
+});
 
 /**
  * A photo URL the finder can open. Public photos use the bucket URL; ID-card

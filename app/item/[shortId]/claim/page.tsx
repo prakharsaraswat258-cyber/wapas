@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 import { ArrowLeft, CircleCheck, Clock, EyeOff, Hourglass, MapPin } from "lucide-react";
 import { SignInPrompt } from "@/components/auth/SignInPrompt";
 import { ChatLink } from "@/components/chat/ChatLink";
@@ -21,6 +22,7 @@ import { canAnswerFollowUp, canWithdraw, checkClaimLimits, standingOnItem } from
 import { nearestDesk } from "@/lib/desks";
 import { formatDate, timeAgo } from "@/lib/format/time";
 import { getPost, getReferenceData, isPostHidden, photoUrl, type Desk, type PublicPost } from "@/lib/found/data";
+import ItemSkeleton from "../skeleton";
 import { ID_CARD_SLUG } from "@/lib/found/present";
 import { isFinderSlowToReply, isOpen } from "@/lib/rules/time";
 import { getReturnForClaim } from "@/lib/returns/data";
@@ -32,7 +34,22 @@ export const metadata: Metadata = { title: "Is it yours? · Wapas", robots: { in
 // O-2 Claim an item. Signed out: the item and a sign-in button (no wall on
 // arrival). Signed in: my claim's status if I have one, else the finder's
 // question and the form, or the reason there's no in-app claim (rule C7).
-export default async function ClaimPage({ params }: PageProps<"/item/[shortId]/claim">) {
+// The post is read before anything streams, so an unknown item is a real 404
+// and a hidden one a real redirect (getPost and isPostHidden are cached).
+export default async function ClaimPage(props: PageProps<"/item/[shortId]/claim">) {
+  const { shortId } = await props.params;
+  if (!(await getPost(shortId))) {
+    if (await isPostHidden(shortId)) redirect(`/item/${shortId}`);
+    notFound();
+  }
+  return (
+    <Suspense fallback={<ItemSkeleton />}>
+      <ClaimBody {...props} />
+    </Suspense>
+  );
+}
+
+async function ClaimBody({ params }: PageProps<"/item/[shortId]/claim">) {
   const { shortId } = await params;
   const [post, { blocks, categories, desks }, account] = await Promise.all([
     getPost(shortId),

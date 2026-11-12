@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient as createPublicClient } from "@supabase/supabase-js";
 import { ttlCache } from "@/lib/cache/ttl";
 import { createClient } from "@/lib/supabase/server";
@@ -54,7 +55,11 @@ export function photoUrl(path: string): string {
  * the same rows: read them without the visitor's cookies and keep them for a
  * few minutes, because they change only when the founder edits them.
  */
-const referenceCache = ttlCache(() => loadReferenceData(), 5 * 60_000);
+// Production only: in development the e2e setup and `npm run seed:dev` delete
+// and re-insert the sample blocks and desks with new ids, and a cached copy
+// would hide every post for up to 5 minutes.
+const REFERENCE_TTL_MS = process.env.NODE_ENV === "production" ? 5 * 60_000 : 0;
+const referenceCache = ttlCache(() => loadReferenceData(), REFERENCE_TTL_MS);
 
 export function getReferenceData() {
   return referenceCache.get();
@@ -160,7 +165,8 @@ export async function getOpenPostsInBlock(now: Date, blockId: string) {
 }
 
 /** One post by short id. Hidden posts never come back (the view excludes them). */
-export async function getPost(shortId: string) {
+// cache(): the page's existence check and its streamed body share one read per request.
+export const getPost = cache(async (shortId: string) => {
   if (!/^[a-z0-9]{8}$/.test(shortId)) return null;
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -170,16 +176,17 @@ export async function getPost(shortId: string) {
     .maybeSingle();
   if (error) throw error;
   return data as PublicPost | null;
-}
+});
 
 /** A2: a hidden post's page says "This post is being checked" instead of a 404. */
-export async function isPostHidden(shortId: string): Promise<boolean> {
+// cache(): the page's existence check and its streamed body share one read per request.
+export const isPostHidden = cache(async (shortId: string): Promise<boolean> => {
   if (!/^[a-z0-9]{8}$/.test(shortId)) return false;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("post_is_hidden", { p_short_id: shortId });
   if (error) throw error;
   return data === true;
-}
+});
 
 export const PRIVATE_PHOTO_BUCKET = "found-photos-private";
 
