@@ -6,7 +6,7 @@ import { logActivity } from "@/lib/activity";
 import { getAccount } from "@/lib/auth/account";
 import { isProfileComplete } from "@/lib/auth/profile";
 import { nearestDesk } from "@/lib/desks";
-import { getReferenceData, PHOTO_BUCKET, PRIVATE_PHOTO_BUCKET } from "@/lib/found/data";
+import { getFreshReferenceData, PHOTO_BUCKET, PRIVATE_PHOTO_BUCKET } from "@/lib/found/data";
 import { isHandover } from "@/lib/found/post-rules";
 import { pushAfterResponse } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/server";
@@ -47,7 +47,7 @@ export async function editFoundPost(_prev: EditState, formData: FormData): Promi
   if (!post) return { message: null, error: "That post isn't yours or is gone." };
 
   // "Left at a desk" always means the block's nearest listed desk (same as posting).
-  const { blocks, desks } = await getReferenceData();
+  const { blocks, desks } = await getFreshReferenceData();
   const block = blocks.find((b) => b.id === post.block_id);
   const desk = block ? nearestDesk(block, blocks, desks) : null;
   if (status === "at_desk" && !desk) return { message: null, error: "That block has no listed desk." };
@@ -153,7 +153,7 @@ export async function dropAtDesk(id: string): Promise<EditState> {
     .eq("finder_id", account.id)
     .maybeSingle();
   if (!post) return { message: null, error: "That post isn't yours or is gone." };
-  const { blocks, desks } = await getReferenceData();
+  const { blocks, desks } = await getFreshReferenceData();
   const block = blocks.find((b) => b.id === post.block_id);
   const desk = block ? nearestDesk(block, blocks, desks) : null;
   if (!desk) return { message: null, error: "That block has no listed desk." };

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { ProfileState } from "@/lib/auth/profile";
 
@@ -10,7 +11,8 @@ export type Account = {
 
 // The signed-in user for a server page or action, or null. getClaims() checks
 // the token's signature; never trust getSession() on the server.
-export async function getAccount(): Promise<Account | null> {
+// cache(): one read per request, however many helpers ask.
+export const getAccount = cache(async (): Promise<Account | null> => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
@@ -21,4 +23,4 @@ export async function getAccount(): Promise<Account | null> {
     .eq("id", claims.sub)
     .maybeSingle();
   return { id: claims.sub, email: typeof claims.email === "string" ? claims.email : null, profile };
-}
+});

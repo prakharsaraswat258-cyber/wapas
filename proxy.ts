@@ -1,8 +1,21 @@
 // From the official Supabase Next.js example (examples/auth/nextjs/proxy.ts).
-import { type NextRequest } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/lib/supabase/proxy'
 
+// Wapas: pages with fixed text that never read the session. A plain GET of one
+// skips the session refresh and the ban check (two network trips). Anything
+// else, including a server action posted from these pages, still goes through
+// updateSession, so the ban rule (A4) holds wherever a session is used.
+const CONTENT_PAGES = new Set(['/about', '/how-it-works', '/privacy', '/terms', '/safety'])
+
 export async function proxy(request: NextRequest) {
+  if (
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    CONTENT_PAGES.has(request.nextUrl.pathname) &&
+    !request.headers.has('next-action')
+  ) {
+    return NextResponse.next()
+  }
   return await updateSession(request)
 }
 

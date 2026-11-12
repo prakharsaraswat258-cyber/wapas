@@ -1,4 +1,6 @@
 import "server-only";
+import { createClient as createPublicClient } from "@supabase/supabase-js";
+import { ttlCache } from "@/lib/cache/ttl";
 import { createClient } from "@/lib/supabase/server";
 import { isInRecentFeed, OPEN_STATUSES, recentFeedSince } from "@/lib/rules/time";
 import type { Database } from "@/lib/database.types";
@@ -46,9 +48,27 @@ export function photoUrl(path: string): string {
     .join("/")}`;
 }
 
-/** Blocks, categories and listed desks (RLS hides inactive ones and desks without permission). */
-export async function getReferenceData() {
-  const supabase = await createClient();
+/**
+ * Blocks, categories and listed desks (RLS hides inactive ones and desks
+ * without permission). The policies are "anyone reads", so every visitor sees
+ * the same rows: read them without the visitor's cookies and keep them for a
+ * few minutes, because they change only when the founder edits them.
+ */
+const referenceCache = ttlCache(() => loadReferenceData(), 5 * 60_000);
+
+export function getReferenceData() {
+  return referenceCache.get();
+}
+
+/** The same rows read straight from the database, for server actions that check them. */
+export function getFreshReferenceData() {
+  return loadReferenceData();
+}
+
+async function loadReferenceData() {
+  const supabase = createPublicClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
   const [blocks, categories, desks] = await Promise.all([
     supabase.from("blocks").select("id, slug, name, area, neighbour_slugs, sort_order").order("sort_order"),
     supabase.from("categories").select("id, slug, name, icon, sort_order").order("sort_order"),

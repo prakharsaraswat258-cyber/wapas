@@ -8,7 +8,7 @@ import { isProfileComplete } from "@/lib/auth/profile";
 import { claimLimitLine, sentLine } from "@/lib/claims/present";
 import { nearestDesk } from "@/lib/desks";
 import { formatDate } from "@/lib/format/time";
-import { getReferenceData } from "@/lib/found/data";
+import { getFreshReferenceData } from "@/lib/found/data";
 import { pushAfterResponse } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/server";
 
@@ -134,7 +134,7 @@ export async function dropAtNearestDesk(postId: string): Promise<ActionResult> {
     .eq("finder_id", account.id)
     .maybeSingle();
   if (!post) return fail("That post isn't yours or is gone.");
-  const { blocks, desks } = await getReferenceData();
+  const { blocks, desks } = await getFreshReferenceData();
   const block = blocks.find((b) => b.id === post.block_id);
   const desk = block ? nearestDesk(block, blocks, desks) : null;
   if (!desk) return fail("That block has no listed desk.");
