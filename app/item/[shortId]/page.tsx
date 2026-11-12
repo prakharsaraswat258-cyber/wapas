@@ -2,19 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { Clock, EyeOff, MapPin, Share2 } from "lucide-react";
+import { Clock, EyeOff, MapPin, SearchCheck, Share2 } from "lucide-react";
 import { BlockTag } from "@/components/found/BlockTag";
 import { CategoryIcon } from "@/components/found/CategoryIcon";
 import { DeskCard } from "@/components/found/DeskCard";
 import { FinderNotResponding } from "@/components/found/FinderNotResponding";
 import { PostPhoto } from "@/components/found/PostPhoto";
 import { ClaimStartButton } from "@/components/claims/ClaimStartButton";
+import { ReportButton } from "@/components/safety/ReportButton";
 import { markAlertsSeen } from "@/lib/alerts/seen";
 import { getAccount } from "@/lib/auth/account";
 import { getClaimQuestion, getMyClaims } from "@/lib/claims/data";
 import { isLiveClaim } from "@/lib/claims/rules";
 import { timeAgo } from "@/lib/format/time";
-import { getPost, getReferenceData, photoUrl } from "@/lib/found/data";
+import { getPost, getReferenceData, isPostHidden, photoUrl } from "@/lib/found/data";
 import {
   ID_CARD_SLUG,
   pageState,
@@ -26,9 +27,8 @@ import { siteUrl } from "@/lib/site";
 
 // One fetch per request, shared by generateMetadata and the page.
 const loadItem = cache(async (shortId: string) => {
-  const post = await getPost(shortId);
+  const [post, { blocks, categories, desks }] = await Promise.all([getPost(shortId), getReferenceData()]);
   if (!post) return null;
-  const { blocks, categories, desks } = await getReferenceData();
   const block = blocks.find((b) => b.id === post.block_id);
   const category = categories.find((c) => c.id === post.category_id);
   if (!block || !category) return null;
@@ -38,8 +38,7 @@ const loadItem = cache(async (shortId: string) => {
 });
 
 /** Signed in: is it my own post, and do I already have a claim on it? */
-async function viewerOf(shortId: string) {
-  const account = await getAccount();
+async function viewerOf(shortId: string, account: Awaited<ReturnType<typeof getAccount>>) {
   if (!account) return { isOwn: false, liveClaim: false };
   const [question, claims] = await Promise.all([getClaimQuestion(shortId), getMyClaims(shortId)]);
   return { isOwn: Boolean(question?.is_own), liveClaim: claims.some((c) => isLiveClaim(c.status)) };
@@ -54,7 +53,7 @@ const closedText = {
 export async function generateMetadata({ params }: PageProps<"/item/[shortId]">): Promise<Metadata> {
   const { shortId } = await params;
   const item = await loadItem(shortId);
-  if (!item) return { title: "Not found · Wapas" };
+  if (!item) return { title: "Wapas", robots: { index: false } };
 
   const { post, block, category } = item;
   const now = new Date();
@@ -82,12 +81,20 @@ export async function generateMetadata({ params }: PageProps<"/item/[shortId]">)
 
 export default async function ItemPage({ params }: PageProps<"/item/[shortId]">) {
   const { shortId } = await params;
-  const item = await loadItem(shortId);
-  if (!item) notFound();
+  const [item, account] = await Promise.all([loadItem(shortId), getAccount()]);
+  if (!item) {
+    if (await isPostHidden(shortId)) return <BeingChecked />;
+    notFound();
+  }
 
   // A match alert (rule L4) links here: opening the item counts as seeing it.
-  const account = await getAccount();
-  if (account) await markAlertsSeen(account.id, `/item/${shortId}`);
+  // The write runs alongside the reads, not before them.
+  const [viewer] = await Promise.all([
+    viewerOf(shortId, account),
+    account ? markAlertsSeen(account.id, `/item/${shortId}`) : null,
+  ]);
+  // Rule A1: anyone may report a post, except its finder.
+  const report = viewer.isOwn ? null : <ReportButton target="post" refId={shortId} label="Report this post" />;
 
   const { post, block, category, desk, blocks, desks } = item;
   const now = new Date();
@@ -123,12 +130,12 @@ export default async function ItemPage({ params }: PageProps<"/item/[shortId]">)
           <Link href="/" className="text-teal underline underline-offset-4">
             See what else has been found
           </Link>
+          {report}
         </div>
       </section>
     );
   }
 
-  const viewer = post.status === "with_finder" ? await viewerOf(post.short_id) : { isOwn: false, liveClaim: false };
   const shareUrl = whatsappShareUrl(shareTitle(category, block), `${await siteUrl()}/item/${post.short_id}`);
   const photo = !isIdCard && post.photo_path ? photoUrl(post.photo_path) : null;
   const alt = `${category.name} found in ${block.name}`;
@@ -231,7 +238,24 @@ export default async function ItemPage({ params }: PageProps<"/item/[shortId]">)
         <p className="mt-6 text-small text-alert">
           Wapas is for lost items. If something was stolen, report it to campus security or the police.
         </p>
+        {report && <div className="mt-4 border-t border-line pt-2">{report}</div>}
       </div>
     </article>
+  );
+}
+
+/** A2: a post with 3 reports (or one the founder hid). No photo, no details. */
+function BeingChecked() {
+  return (
+    <section className="px-side pt-8 pb-10">
+      <span className="flex size-12 items-center justify-center rounded-card bg-white text-stone">
+        <SearchCheck className="size-7" strokeWidth={1.75} aria-hidden="true" />
+      </span>
+      <h1 className="mt-4 font-display text-h1 font-bold text-ink">This post is being checked.</h1>
+      <p className="mt-2 text-ink">It&apos;s hidden for now while the founder takes a look.</p>
+      <Link href="/" className="mt-6 inline-flex min-h-11 items-center text-teal underline underline-offset-4">
+        See what else has been found
+      </Link>
+    </section>
   );
 }

@@ -42,16 +42,15 @@ export default async function Page({ params }: PageProps<"/me/found/[shortId]">)
     );
   }
 
-  const mine = await getMyPost(account.id, shortId);
+  const [mine, { blocks, categories, desks }] = await Promise.all([getMyPost(account.id, shortId), getReferenceData()]);
   if (!mine) notFound();
-  await markAlertsSeen(account.id, `/me/found/${shortId}`);
   const { post, answer } = mine;
   const reviewing = post.status === "with_finder" || post.status === "claimed";
   // Claimed or returned: the approved claim's handover (Mark returned, B-2).
   const handingOver = post.status === "claimed" || post.status === "returned";
-  const [{ blocks, categories, desks }, claims] = await Promise.all([
-    getReferenceData(),
+  const [claims] = await Promise.all([
     reviewing || handingOver ? getClaimsOnMyPost(post.id) : Promise.resolve([]),
+    markAlertsSeen(account.id, `/me/found/${shortId}`),
   ]);
   const approved = handingOver ? (claims.find((c) => c.status === "approved") ?? null) : null;
   const handover = approved ? await getReturnForClaim(approved.id) : null;

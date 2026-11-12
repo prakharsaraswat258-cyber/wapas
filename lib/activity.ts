@@ -9,12 +9,13 @@ export type ActivityAction =
   | "post_edited"
   | "post_closed"
   | "post_deleted"
-  | "chat_opened";
+  | "chat_opened"
+  | "account_deleted";
 
 // Writes one activity_log row (server code only: the table has no grants for
 // signed-in users). A failed log never blocks what the user was doing.
 export async function logActivity(
-  actorId: string,
+  actorId: string | null,
   action: ActivityAction,
   meta: Record<string, Json> = {},
   target?: { type: "found_post"; id: string },

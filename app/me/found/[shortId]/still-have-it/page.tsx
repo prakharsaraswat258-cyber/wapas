@@ -28,11 +28,14 @@ export default async function Page({ params }: PageProps<"/me/found/[shortId]/st
     );
   }
 
-  const mine = await getMyPost(account.id, shortId);
+  const [mine, { blocks, categories, desks }] = await Promise.all([getMyPost(account.id, shortId), getReferenceData()]);
   if (!mine) notFound();
-  await markAlertsSeen(account.id, `/me/found/${shortId}/still-have-it`);
   const { post } = mine;
-  const { blocks, categories, desks } = await getReferenceData();
+  const idCard = categories.find((c) => c.id === post.category_id)?.slug === ID_CARD_SLUG;
+  const [thumbUrl] = await Promise.all([
+    idCard ? null : myPhotoUrl(post, post.thumb_path),
+    markAlertsSeen(account.id, `/me/found/${shortId}/still-have-it`),
+  ]);
   const block = blocks.find((b) => b.id === post.block_id) ?? null;
   const category = categories.find((c) => c.id === post.category_id) ?? null;
   const desk = desks.find((d) => d.id === post.desk_id) ?? null;
@@ -40,7 +43,7 @@ export default async function Page({ params }: PageProps<"/me/found/[shortId]/st
   const now = new Date();
   const isIdCard = category?.slug === ID_CARD_SLUG;
   const name = isIdCard ? "the ID card" : `the ${category?.name.toLowerCase() ?? "item"}`;
-  const thumb = isIdCard ? null : await myPhotoUrl(post, post.thumb_path);
+  const thumb = thumbUrl;
   const answerable = canAnswerStillHaveIt(post, now);
   const kept = post.feed_until && isInRecentFeed(post, now) && !post.finder_unresponsive;
 

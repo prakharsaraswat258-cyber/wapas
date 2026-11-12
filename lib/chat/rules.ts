@@ -33,8 +33,9 @@ export function looksLikePhoneNumber(text: string): boolean {
 }
 
 /** The chat is open only while the claim is approved and the post isn't hidden (rule P2). */
-export function isChatOpen(claimStatus: string, postStatus: string): boolean {
-  return claimStatus === "approved" && postStatus !== "hidden";
+export function isChatOpen(claimStatus: string, postStatus: string, blocked = false): boolean {
+  // A3: a block either way closes the chat.
+  return claimStatus === "approved" && postStatus !== "hidden" && !blocked;
 }
 
 const hourFormat = new Intl.DateTimeFormat("en-GB", {

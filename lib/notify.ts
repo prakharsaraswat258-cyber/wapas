@@ -2,7 +2,9 @@ import "server-only";
 import { after } from "next/server";
 import webpush, { WebPushError } from "web-push";
 import { pushPayload } from "@/lib/alerts/digest";
-import { pushWindowStart } from "@/lib/rules/time";
+import { sendEmail } from "@/lib/email";
+import { isEmailPaused, pushWindowStart } from "@/lib/rules/time";
+import { founderReportEmail, type ReportForFounder } from "@/lib/safety/founder-email";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Alerts (N1 / D2). The database writes every inbox row itself (claims,
@@ -152,4 +154,41 @@ export function pushAfterResponse() {
       console.error(error instanceof Error ? error.message : error);
     }
   });
+}
+
+/**
+ * A1: each report is emailed to the founder straight away. The report's
+ * founder_alerts row is claimed first (emailed_at), so the tick never sends it
+ * again; if the send fails, the claim is let go and the tick's founder email
+ * carries it instead.
+ */
+export async function emailFounderAboutReport(alertId: string | null, report: ReportForFounder, site: string) {
+  const to = process.env.FOUNDER_EMAIL;
+  if (!to) {
+    console.error("report: FOUNDER_EMAIL is not set; the tick will try later.");
+    return;
+  }
+  const admin = createAdminClient();
+  // Gmail's daily cap was hit: leave it for the tick, which sends once the pause ends.
+  const { data: pause } = await admin.from("email_pause").select("paused_until").eq("id", 1).maybeSingle();
+  if (isEmailPaused(pause?.paused_until ?? null, new Date())) return;
+  if (alertId) {
+    const { data: claimed, error } = await admin
+      .from("founder_alerts")
+      .update({ emailed_at: new Date().toISOString() })
+      .eq("id", alertId)
+      .is("emailed_at", null)
+      .select("id");
+    if (error) {
+      console.error("report: claiming the founder alert failed:", error.message);
+      return;
+    }
+    // The tick got there first and sent it.
+    if (!claimed?.length) return;
+  }
+  const result = await sendEmail(founderReportEmail(to, site, report));
+  if (!result.ok) {
+    console.error("report: founder email failed:", result.kind, result.detail);
+    if (alertId) await admin.from("founder_alerts").update({ emailed_at: null }).eq("id", alertId);
+  }
 }

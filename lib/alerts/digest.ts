@@ -38,7 +38,8 @@ export function absoluteLink(site: string, path: string): string {
   return `${site.replace(/\/+$/, "")}${clean}`;
 }
 
-function page(inner: string): string {
+/** The shared email frame: wordmark, content, independence line. */
+export function page(inner: string): string {
   return `<!doctype html><html><body style="margin:0;background:${PAPER};font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:${INK}">
 <div style="max-width:480px;margin:0 auto;padding:24px 16px">
 <p style="margin:0 0 16px;font-weight:700;font-size:20px;color:${TEAL}">Wapas</p>
@@ -85,15 +86,31 @@ ${items}
   return { to, subject, html, text };
 }
 
+// Same labels as lib/safety/rules.ts (kept here so this module has no app imports).
+const REPORT_REASON_LABEL: Record<string, string> = {
+  fake_post: "Fake post",
+  personal_data: "Personal data in photo",
+  abusive: "Abusive",
+  scam: "Scam / asking for money",
+  other: "Other",
+};
+
 const FOUNDER_KIND: Record<string, string> = {
   return_disputed: "A return was disputed (RT4). The owner says they don't have it yet.",
   claim_limit_reached: "Someone hit the claim limit (C2). Their claims are paused.",
   finder_not_responding:
     "A finder didn't answer claims for 7 days (C4b). The claims lapsed and the post is tagged \"finder not responding\". You may hide the post.",
+  report: "A report (A1) that wasn't emailed straight away. Look within 24 hours.",
 };
 
 function founderLine(alert: FounderAlertRow): string {
-  const what = FOUNDER_KIND[alert.kind] ?? `Founder alert: ${alert.kind}`;
+  const meta = (alert.meta ?? {}) as { urgent?: unknown; reason?: unknown; target_type?: unknown };
+  const urgent = alert.kind === "report" && meta.urgent === true ? "URGENT: remove within 24 hours (A6). " : "";
+  const reason =
+    alert.kind === "report" && typeof meta.reason === "string"
+      ? ` Reason: ${REPORT_REASON_LABEL[meta.reason] ?? meta.reason}${typeof meta.target_type === "string" ? ` (${meta.target_type})` : ""}.`
+      : "";
+  const what = `${urgent}${FOUNDER_KIND[alert.kind] ?? `Founder alert: ${alert.kind}`}${reason}`;
   const when = `${formatDate(alert.created_at)}, ${formatClock(alert.created_at)}`;
   const post = alert.found_post_id ? ` Post ${alert.found_post_id}.` : "";
   return `${what} ${when}.${post} Details: ${JSON.stringify(alert.meta ?? {})}`;
@@ -101,7 +118,10 @@ function founderLine(alert: FounderAlertRow): string {
 
 /** The founder's digest (disputes, claim-limit hits, silent finders). Ids only, no claim answers. */
 export function founderEmail(to: string, alerts: FounderAlertRow[]): Email {
-  const subject = alerts.length === 1 ? "Wapas: 1 thing to sort out" : `Wapas: ${alerts.length} things to sort out`;
+  const urgent = alerts.some((a) => a.kind === "report" && (a.meta as { urgent?: unknown } | null)?.urgent === true);
+  const subject =
+    (urgent ? "URGENT: remove within 24 hours. " : "") +
+    (alerts.length === 1 ? "Wapas: 1 thing to sort out" : `Wapas: ${alerts.length} things to sort out`);
   const lines = alerts.map(founderLine);
   const text = [...lines, "", "See docs/runbook.md for what to do.", "", FOOTER_LINE].join("\n");
   const html = page(

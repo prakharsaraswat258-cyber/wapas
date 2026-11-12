@@ -152,6 +152,15 @@ export async function getPost(shortId: string) {
   return data as PublicPost | null;
 }
 
+/** A2: a hidden post's page says "This post is being checked" instead of a 404. */
+export async function isPostHidden(shortId: string): Promise<boolean> {
+  if (!/^[a-z0-9]{8}$/.test(shortId)) return false;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("post_is_hidden", { p_short_id: shortId });
+  if (error) throw error;
+  return data === true;
+}
+
 export const PRIVATE_PHOTO_BUCKET = "found-photos-private";
 
 export type PostingCategory = Category & Pick<Tables["categories"]["Row"], "is_valuable" | "question_suggestions">;

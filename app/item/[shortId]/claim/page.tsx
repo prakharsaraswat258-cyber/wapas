@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, CircleCheck, Clock, EyeOff, Hourglass, MapPin } from "lucide-react";
 import { SignInPrompt } from "@/components/auth/SignInPrompt";
 import { ChatLink } from "@/components/chat/ChatLink";
@@ -11,6 +11,7 @@ import { BlockTag } from "@/components/found/BlockTag";
 import { CategoryIcon } from "@/components/found/CategoryIcon";
 import { DeskCard } from "@/components/found/DeskCard";
 import { FinderNotResponding } from "@/components/found/FinderNotResponding";
+import { ReportButton } from "@/components/safety/ReportButton";
 import { markAlertsSeen } from "@/lib/alerts/seen";
 import { getAccount } from "@/lib/auth/account";
 import { isProfileComplete } from "@/lib/auth/profile";
@@ -19,7 +20,7 @@ import { claimLimitLine, myClaimLine, sentLine } from "@/lib/claims/present";
 import { canAnswerFollowUp, canWithdraw, checkClaimLimits, standingOnItem } from "@/lib/claims/rules";
 import { nearestDesk } from "@/lib/desks";
 import { formatDate, timeAgo } from "@/lib/format/time";
-import { getPost, getReferenceData, photoUrl, type Desk, type PublicPost } from "@/lib/found/data";
+import { getPost, getReferenceData, isPostHidden, photoUrl, type Desk, type PublicPost } from "@/lib/found/data";
 import { ID_CARD_SLUG } from "@/lib/found/present";
 import { isFinderSlowToReply, isOpen } from "@/lib/rules/time";
 import { getReturnForClaim } from "@/lib/returns/data";
@@ -33,9 +34,16 @@ export const metadata: Metadata = { title: "Is it yours? · Wapas", robots: { in
 // question and the form, or the reason there's no in-app claim (rule C7).
 export default async function ClaimPage({ params }: PageProps<"/item/[shortId]/claim">) {
   const { shortId } = await params;
-  const post = await getPost(shortId);
-  if (!post) notFound();
-  const { blocks, categories, desks } = await getReferenceData();
+  const [post, { blocks, categories, desks }, account] = await Promise.all([
+    getPost(shortId),
+    getReferenceData(),
+    getAccount(),
+  ]);
+  if (!post) {
+    // A2: the item page says it's being checked.
+    if (await isPostHidden(shortId)) redirect(`/item/${shortId}`);
+    notFound();
+  }
   const block = blocks.find((b) => b.id === post.block_id);
   const category = categories.find((c) => c.id === post.category_id);
   if (!block || !category) notFound();
@@ -49,7 +57,6 @@ export default async function ClaimPage({ params }: PageProps<"/item/[shortId]/c
     <ItemSummary post={post} title={title} blockName={block.name} icon={category.icon} isIdCard={isIdCard} now={now} />
   );
 
-  const account = await getAccount();
   if (!account || !isProfileComplete(account.profile)) {
     return (
       <Shell shortId={shortId}>
@@ -359,13 +366,15 @@ function NoClaimHere({
   if (post.status === "claimed") {
     return (
       <Section heading="Someone's claim was accepted">
+        <p className="text-ink">If you think it&apos;s yours, report it. The founder looks within 24 hours.</p>
+        <ReportButton target="post" refId={post.short_id} label="Report it" />
         {handoverDesk ? (
           <>
-            <p className="text-ink">If you think it&apos;s yours, check with the desk.</p>
+            <p className="text-ink">You can also check with the desk.</p>
             <DeskCard desk={handoverDesk} />
           </>
         ) : (
-          <p className="text-ink">If you think it&apos;s yours, check the desks near {blockName}.</p>
+          <p className="text-ink">You can also check the desks near {blockName}.</p>
         )}
       </Section>
     );

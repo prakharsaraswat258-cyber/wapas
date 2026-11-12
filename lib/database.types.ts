@@ -95,6 +95,21 @@ export type Database = {
           },
         ]
       }
+      banned_email_hashes: {
+        Row: {
+          banned_at: string
+          email_hash: string
+        }
+        Insert: {
+          banned_at?: string
+          email_hash: string
+        }
+        Update: {
+          banned_at?: string
+          email_hash?: string
+        }
+        Relationships: []
+      }
       blocks: {
         Row: {
           active: boolean
@@ -345,6 +360,7 @@ export type Database = {
           finder_id: string | null
           finder_unresponsive: boolean
           found_at: string
+          hidden_at: string | null
           hidden_question: string | null
           id: string
           id_initial: string | null
@@ -359,6 +375,7 @@ export type Database = {
           seeded_by_founder: boolean
           short_id: string
           status: string
+          status_before_hidden: string | null
           thumb_path: string | null
         }
         Insert: {
@@ -371,6 +388,7 @@ export type Database = {
           finder_id?: string | null
           finder_unresponsive?: boolean
           found_at?: string
+          hidden_at?: string | null
           hidden_question?: string | null
           id?: string
           id_initial?: string | null
@@ -385,6 +403,7 @@ export type Database = {
           seeded_by_founder?: boolean
           short_id?: string
           status?: string
+          status_before_hidden?: string | null
           thumb_path?: string | null
         }
         Update: {
@@ -397,6 +416,7 @@ export type Database = {
           finder_id?: string | null
           finder_unresponsive?: boolean
           found_at?: string
+          hidden_at?: string | null
           hidden_question?: string | null
           id?: string
           id_initial?: string | null
@@ -411,6 +431,7 @@ export type Database = {
           seeded_by_founder?: boolean
           short_id?: string
           status?: string
+          status_before_hidden?: string | null
           thumb_path?: string | null
         }
         Relationships: [
@@ -780,6 +801,67 @@ export type Database = {
           },
         ]
       }
+      reports: {
+        Row: {
+          about_id: string | null
+          created_at: string
+          found_post_id: string | null
+          id: string
+          note: string | null
+          reason: string
+          reporter_id: string
+          status: string
+          target_id: string
+          target_type: string
+        }
+        Insert: {
+          about_id?: string | null
+          created_at?: string
+          found_post_id?: string | null
+          id?: string
+          note?: string | null
+          reason: string
+          reporter_id: string
+          status?: string
+          target_id: string
+          target_type: string
+        }
+        Update: {
+          about_id?: string | null
+          created_at?: string
+          found_post_id?: string | null
+          id?: string
+          note?: string | null
+          reason?: string
+          reporter_id?: string
+          status?: string
+          target_id?: string
+          target_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_about_id_fkey"
+            columns: ["about_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_found_post_id_fkey"
+            columns: ["found_post_id"]
+            isOneToOne: false
+            referencedRelation: "found_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       returns: {
         Row: {
           badge_level: number | null
@@ -851,6 +933,39 @@ export type Database = {
           {
             foreignKeyName: "returns_owner_id_fkey"
             columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -935,11 +1050,13 @@ export type Database = {
         Args: { p_claim_id: string }
         Returns: {
           block_id: string
+          blocked: boolean
           category_id: string
           claim_id: string
           claim_status: string
           desk_id: string
           found_post_id: string
+          i_blocked: boolean
           is_finder: boolean
           other_first_name: string
           photo_is_private: boolean
@@ -1051,7 +1168,36 @@ export type Database = {
           return_id: string
         }[]
       }
+      my_open_chat_count: { Args: never; Returns: number }
+      post_is_hidden: { Args: { p_short_id: string }; Returns: boolean }
+      prepare_account_deletion: {
+        Args: { p_user_id: string }
+        Returns: {
+          claims: number
+          lost_reports: number
+          open_chats: number
+          posts: number
+        }[]
+      }
       reject_claim: { Args: { p_claim_id: string }; Returns: undefined }
+      report_content: {
+        Args: {
+          p_note: string
+          p_reason: string
+          p_ref: string
+          p_target_type: string
+        }
+        Returns: {
+          earlier_scam_reports: number
+          founder_alert_id: string
+          message_body: string
+          outcome: string
+          post_hidden: boolean
+          post_reports: number
+          report_id: string
+          short_id: string
+        }[]
+      }
       save_lost_report: {
         Args: {
           p_block_ids: string[]
@@ -1091,6 +1237,10 @@ export type Database = {
       send_thank_you: {
         Args: { p_claim_id: string; p_text: string }
         Returns: undefined
+      }
+      set_block: {
+        Args: { p_block: boolean; p_claim_id: string }
+        Returns: string
       }
       submit_claim: {
         Args: { p_answer: string; p_note: string; p_short_id: string }

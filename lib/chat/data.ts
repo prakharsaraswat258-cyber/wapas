@@ -21,6 +21,10 @@ export type Chat = {
   photo_path: string | null;
   thumb_path: string | null;
   photo_is_private: boolean;
+  /** A3: one of the two blocked the other (the chat is closed). */
+  blocked: boolean;
+  /** I'm the one who blocked (so I can unblock). */
+  i_blocked: boolean;
 };
 
 /** One of my open chats, for links in Me (get_my_chats). */

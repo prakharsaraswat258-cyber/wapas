@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, EyeOff, MessageCircleOff, ScanFace } from "lucide-react";
+import { after } from "next/server";
+import { ArrowLeft, EyeOff, MessageCircleOff, ScanFace, ShieldAlert } from "lucide-react";
 import { SignInPrompt } from "@/components/auth/SignInPrompt";
 import { ChatRoom } from "@/components/chat/ChatRoom";
 import { BlockTag } from "@/components/found/BlockTag";
 import { CategoryIcon } from "@/components/found/CategoryIcon";
 import { DeskCard } from "@/components/found/DeskCard";
 import { quietLink } from "@/components/claims/styles";
+import { BlockButton } from "@/components/safety/BlockButton";
+import { ReportButton } from "@/components/safety/ReportButton";
 import { logActivity } from "@/lib/activity";
 import { markAlertsSeen } from "@/lib/alerts/seen";
 import { getAccount } from "@/lib/auth/account";
@@ -41,26 +44,28 @@ export default async function Page({ params }: PageProps<"/chat/[claimId]">) {
     );
   }
 
-  const chat = await getChat(claimId);
+  const [chat, { blocks, categories, desks }] = await Promise.all([getChat(claimId), getReferenceData()]);
   if (!chat) notFound();
-  await markAlertsSeen(account.id, `/chat/${claimId}`);
-
-  const { blocks, categories, desks } = await getReferenceData();
   const block = blocks.find((b) => b.id === chat.block_id) ?? null;
   const category = categories.find((c) => c.id === chat.category_id) ?? null;
   const desk = desks.find((d) => d.id === chat.desk_id) ?? null;
   const handoverDesk = block ? nearestDesk(block, blocks, desks) : null;
   const isIdCard = category?.slug === ID_CARD_SLUG;
-  const open = isChatOpen(chat.claim_status, chat.post_status);
+  const open = isChatOpen(chat.claim_status, chat.post_status, chat.blocked);
   const back = chat.is_finder ? { href: `/me/found/${chat.short_id}`, label: "Your post" } : { href: "/me?tab=claims", label: "My claims" };
 
   const [messages, photos, handover] = await Promise.all([
     open ? getMessages(chat.claim_id) : Promise.resolve([]),
     chatPhotos(chat, isIdCard),
     open ? getReturnForClaim(chat.claim_id) : Promise.resolve(null),
+    // Opening the chat counts as seeing its alerts; runs alongside the reads.
+    markAlertsSeen(account.id, `/chat/${claimId}`),
   ]);
   if (open) {
-    await logActivity(account.id, "chat_opened", { claim_id: chat.claim_id }, { type: "found_post", id: chat.found_post_id });
+    // Nobody waits for the log: it is written after the page is sent.
+    const userId = account.id;
+    const { claim_id, found_post_id } = chat;
+    after(() => logActivity(userId, "chat_opened", { claim_id }, { type: "found_post", id: found_post_id }));
   }
 
   return (
@@ -71,6 +76,7 @@ export default async function Page({ params }: PageProps<"/chat/[claimId]">) {
       </Link>
 
       <ChatHeader chat={chat} block={block} category={category} isIdCard={isIdCard} photos={photos} />
+      <SafetyOptions chat={chat} />
 
       {open && (
         <Handover
@@ -110,7 +116,7 @@ async function chatPhotos(chat: Chat, isIdCard: boolean): Promise<Photos> {
   if (!chat.photo_is_private) {
     return { thumb: chat.thumb_path ? photoUrl(chat.thumb_path) : null, full: null };
   }
-  if (!isIdCard || !isChatOpen(chat.claim_status, chat.post_status)) return { thumb: null, full: null };
+  if (!isIdCard || !isChatOpen(chat.claim_status, chat.post_status, chat.blocked)) return { thumb: null, full: null };
   const [thumb, full] = chat.is_finder
     ? await Promise.all([myPhotoUrl(chat, chat.thumb_path), myPhotoUrl(chat, chat.photo_path)])
     : await Promise.all([
@@ -177,7 +183,27 @@ function ChatHeader({
   );
 }
 
-/** Not approved any more (lapsed, withdrawn), or the post was hidden: say so, with where the item is. */
+/** Rules A1, A3: report or block the other person, tucked away under the header. */
+function SafetyOptions({ chat }: { chat: Chat }) {
+  return (
+    <details className="mt-1 self-start">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-small font-bold text-stone [&::-webkit-details-marker]:hidden">
+        <ShieldAlert className="size-4" strokeWidth={1.75} aria-hidden="true" />
+        Report or block {chat.other_first_name}
+      </summary>
+      <div className="flex flex-col items-start gap-1 rounded-card border border-line bg-white px-3 py-2">
+        <ReportButton target="person" refId={chat.claim_id} label={`Report ${chat.other_first_name}`} />
+        {chat.i_blocked ? (
+          <BlockButton claimId={chat.claim_id} name={chat.other_first_name} unblock />
+        ) : (
+          !chat.blocked && <BlockButton claimId={chat.claim_id} name={chat.other_first_name} />
+        )}
+      </div>
+    </details>
+  );
+}
+
+/** Not approved any more (lapsed, withdrawn), the post was hidden, or a block: say so, with where the item is. */
 function ClosedChat({
   chat,
   block,
@@ -189,8 +215,11 @@ function ClosedChat({
   desk: Desk | null;
   handoverDesk: Desk | null;
 }) {
-  const why =
-    chat.post_status === "hidden"
+  const why = chat.i_blocked
+    ? `You blocked ${chat.other_first_name}, so this chat has closed.`
+    : chat.blocked
+      ? "This chat has closed."
+      : chat.post_status === "hidden"
       ? "A moderator hid this post."
       : chat.claim_status === "lapsed"
         ? "The handover didn't happen in time, so the claim ended."

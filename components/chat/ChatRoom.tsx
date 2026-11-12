@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RotateCw, SendHorizontal, ShieldCheck, X } from "lucide-react";
 import { pushNewAlerts } from "@/app/alerts/actions";
+import { ReportButton } from "@/components/safety/ReportButton";
 import { createClient } from "@/lib/supabase/client";
 import {
   COUNTER_FROM,
@@ -73,6 +74,10 @@ export function ChatRoom({
   const [live, setLive] = useState(false);
   const [tipHidden, setTipHidden] = useState(true);
   const [phoneTip, setPhoneTip] = useState<"unseen" | "showing" | "seen">("unseen");
+  // A6: messages I reported as abusive vanish for me at once (the database
+  // stops returning them too; this covers ones already on screen).
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const listEnd = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const markingRead = useRef(false);
@@ -100,7 +105,7 @@ export function ChatRoom({
   const refresh = useCallback(async () => {
     const { data: chat } = await supabase.rpc("get_chat", { p_claim_id: claimId });
     const row = chat?.[0];
-    if (!row || row.claim_status !== "approved" || row.post_status === "hidden") {
+    if (!row || row.claim_status !== "approved" || row.post_status === "hidden" || row.blocked) {
       router.refresh();
       return;
     }
@@ -233,10 +238,11 @@ export function ChatRoom({
   }
 
   const now = new Date();
-  const seenId = seenMessageId(messages, myId);
+  const shown = hiddenIds.size > 0 ? messages.filter((m) => !hiddenIds.has(m.id)) : messages;
+  const seenId = seenMessageId(shown, myId);
   const length = cleanBody(draft).length;
   const tooLong = length > MESSAGE_MAX;
-  const empty = messages.length === 0;
+  const empty = shown.length === 0;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -286,22 +292,45 @@ export function ChatRoom({
           </div>
         ) : (
           <ol aria-label="Messages" className="mt-auto flex flex-col gap-2">
-            {messages.map((m) => {
+            {shown.map((m) => {
               const mine = m.sender_id === myId;
+              const bubble = `max-w-[82%] rounded-card px-3 py-2 text-left break-words whitespace-pre-wrap ${
+                mine ? "rounded-br-[4px] bg-teal text-white" : "rounded-bl-[4px] border border-line bg-white text-ink"
+              }`;
               return (
                 <li key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
-                  <p
-                    className={`max-w-[82%] rounded-card px-3 py-2 break-words whitespace-pre-wrap ${
-                      mine ? "rounded-br-[4px] bg-teal text-white" : "rounded-bl-[4px] border border-line bg-white text-ink"
-                    }`}
-                  >
-                    <span className="sr-only">{mine ? "You: " : `${otherName}: `}</span>
-                    {m.body}
-                  </p>
+                  {mine ? (
+                    <p className={bubble}>
+                      <span className="sr-only">You: </span>
+                      {m.body}
+                    </p>
+                  ) : (
+                    // Tap the other person's message to report it (A1).
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId((id) => (id === m.id ? null : m.id))}
+                      aria-expanded={selectedId === m.id}
+                      className={bubble}
+                    >
+                      <span className="sr-only">{otherName}: </span>
+                      {m.body}
+                    </button>
+                  )}
                   <span className="mt-0.5 px-1 text-[13px] text-stone">
                     {messageTime(m.created_at, now)}
                     {m.id === seenId ? ", Seen" : ""}
                   </span>
+                  {!mine && selectedId === m.id && (
+                    <ReportButton
+                      target="message"
+                      refId={m.id}
+                      label="Report this message"
+                      onSent={(reason) => {
+                        if (reason === "abusive") setHiddenIds((ids) => new Set(ids).add(m.id));
+                        setSelectedId(null);
+                      }}
+                    />
+                  )}
                 </li>
               );
             })}

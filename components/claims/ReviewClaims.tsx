@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { History, KeyRound, MessageCircleQuestion } from "lucide-react";
 import { approveClaim, askFollowUp, dropAtNearestDesk, rejectClaim, type ActionResult } from "@/app/claims/actions";
 import { ChatLink } from "@/components/chat/ChatLink";
+import { BlockButton } from "@/components/safety/BlockButton";
+import { ReportButton } from "@/components/safety/ReportButton";
 import type { ClaimOnMyPost } from "@/lib/claims/data";
 import { finderClaimLabel } from "@/lib/claims/present";
 import { FOLLOW_UP_MAX, finderActions, isOpenClaim } from "@/lib/claims/rules";
@@ -266,6 +268,12 @@ function ClaimCard({
           {result?.error && <span className="font-bold text-alert">{result.error}</span>}
           {result?.message && <span className="text-teal">{result.message}</span>}
         </p>
+
+        {/* Rules A1, A3: something off about this claim? */}
+        <div className="mt-2 flex flex-col items-start gap-0 border-t border-line pt-1">
+          <ReportButton target="claim" refId={claim.id} label="Report this claim" />
+          <BlockButton claimId={claim.id} name={claim.claimant_first_name} />
+        </div>
       </div>
     </article>
   );
