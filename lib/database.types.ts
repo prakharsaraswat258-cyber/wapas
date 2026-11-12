@@ -1157,6 +1157,15 @@ export type Database = {
         }[]
       }
       get_return_count: { Args: never; Returns: number }
+      get_returners: {
+        Args: never
+        Returns: {
+          badge_level: number
+          first_name: string
+          month: string
+          return_count: number
+        }[]
+      }
       keep_found_post: { Args: { p_post_id: string }; Returns: string }
       mark_chat_read: { Args: { p_claim_id: string }; Returns: undefined }
       mark_returned: {
@@ -1196,6 +1205,15 @@ export type Database = {
           post_reports: number
           report_id: string
           short_id: string
+        }[]
+      }
+      returners_at: {
+        Args: { p_now: string }
+        Returns: {
+          badge_level: number
+          first_name: string
+          month: string
+          return_count: number
         }[]
       }
       save_lost_report: {
@@ -1274,6 +1292,16 @@ export type Database = {
           p_report_id: string
         }
         Returns: number
+      }
+      weekly_numbers: {
+        Args: { p_now: string }
+        Returns: {
+          last_7_days: number
+          metric: string
+          note: string
+          previous_7_days: number
+          sort: number
+        }[]
       }
       withdraw_claim: { Args: { p_claim_id: string }; Returns: undefined }
     }

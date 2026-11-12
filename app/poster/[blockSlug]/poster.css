@@ -1,0 +1,148 @@
+/* Block poster. Sized in container units, so the phone preview and the A4
+   print are the same design at two scales (1cqw = 1% of the sheet width). */
+.poster-sheet {
+  padding: 16px;
+}
+
+.poster {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+  background: var(--color-teal);
+  color: var(--color-white);
+  padding: 8cqw 9cqw 6cqw;
+  border-radius: var(--radius-card);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.poster-wordmark {
+  font: 700 6cqw/1 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.poster-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3cqw;
+  align-self: flex-start;
+  margin-top: 7cqw;
+  padding: 2.6cqw 5cqw 2.6cqw 7cqw;
+  background: var(--color-lime);
+  color: var(--color-ink);
+  font: 700 7.5cqw/1 var(--font-display);
+  white-space: nowrap;
+  clip-path: polygon(4.5cqw 0, 100% 0, 100% 100%, 4.5cqw 100%, 0 50%);
+  transform: rotate(-3deg);
+  transform-origin: left center;
+}
+
+.poster-tag-hole {
+  width: 2cqw;
+  height: 2cqw;
+  border-radius: 999px;
+  background: var(--color-teal);
+  flex-shrink: 0;
+}
+
+.poster-headline {
+  margin-top: 5cqw;
+  font: 700 10.5cqw/1.02 var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.poster-qr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: flex-start;
+  margin-top: 5.5cqw;
+  padding: 3cqw 3cqw 2.4cqw;
+  background: var(--color-white);
+  border-radius: 3cqw;
+}
+
+.poster-qr {
+  width: 38cqw;
+  height: 38cqw;
+}
+
+.poster-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.poster-qr-caption {
+  margin-top: 1.4cqw;
+  color: var(--color-ink);
+  font: 700 2.8cqw/1.2 var(--font-body);
+}
+
+.poster-free {
+  margin-top: 5cqw;
+  font: 700 5.6cqw/1.15 var(--font-display);
+}
+
+.poster-steps {
+  margin-top: 2cqw;
+  max-width: 70cqw;
+  font: 400 3.2cqw/1.4 var(--font-body);
+  opacity: 0.92;
+}
+
+.poster-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2cqw;
+  margin-top: auto;
+  padding-top: 3cqw;
+  border-top: 0.3cqw solid rgb(255 255 255 / 0.35);
+  font: 400 2.6cqw/1.35 var(--font-body);
+}
+
+.poster-url {
+  font: 700 3.4cqw/1 var(--font-display);
+  color: var(--color-lime);
+}
+
+.poster-hint {
+  margin-top: 12px;
+  color: var(--color-stone);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  /* Scoped: route CSS can stay loaded after leaving this page. */
+  html:has(.poster),
+  body:has(.poster) {
+    min-height: 0;
+    background: var(--color-teal);
+  }
+
+  .poster-sheet {
+    padding: 0;
+  }
+
+  .poster {
+    width: 210mm;
+    height: 297mm;
+    aspect-ratio: auto;
+    border-radius: 0;
+    break-inside: avoid;
+  }
+
+  .poster-hint {
+    display: none;
+  }
+}

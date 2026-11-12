@@ -1,6 +1,7 @@
 # Wapas runbook (founder's by-hand tasks)
 
-Started in phase 07 with the fake-return task; phase 11 fills in the rest.
+Started in phase 07 with the fake-return task; phase 11 fills in moderation;
+phase 12 adds the weekly routine (start at "Every Monday" below).
 Run these in the Supabase dashboard → SQL Editor, on the right project. Each
 block runs in one transaction, so it all happens or none of it does.
 
@@ -235,3 +236,151 @@ where id = '<desk id>';
 -- Take it off the list:
 update public.desks set active = false where id = '<desk id>';
 ```
+
+## Every Monday: the weekly numbers (phase 12)
+
+Paste `supabase/queries/weekly-numbers.sql` into the SQL Editor and run it.
+It's read-only. It shows the last 7 days next to the 7 before:
+
+- **Confirmed returns** is the main number (owner-confirmed only, fake ones removed).
+- Found posts (desk-seeded ones on their own row), claims, the median seconds to
+  post for returning finders (aim: 60 or less), % of posts claimed within 72
+  hours, % of claims the finder answered within 24 hours.
+- "(now)" rows: open reports, hidden posts, desk-seeded posts still open after
+  14 days, desks not checked in 30 days. Anything above 0 has a section below.
+
+Never round these up or share an estimate: only the real numbers (promise 5).
+
+## Every day: check new ID-card posts the same day (PO2, PO4)
+
+Once a day (evening is fine), so every ID-card post is checked the day it goes
+up. Look at each new ID-card photo (Storage → `found-photos-private`) and check
+the name, face and number are covered. If not, hide the post (see "Hide or
+unhide a post") and email the finder to repost with them covered.
+
+```sql
+select fp.short_id, fp.created_at, fp.photo_path, fp.id_initial, b.name as block
+from public.found_posts fp
+join public.categories c on c.id = fp.category_id
+join public.blocks b on b.id = fp.block_id
+where c.slug = 'id-card' and fp.created_at > now() - interval '1 day' and fp.hidden_at is null
+order by fp.created_at desc;
+```
+
+## Add a desk after a visit
+
+Only list a desk you've visited, where someone agreed to hold found items.
+Write down who agreed and the date. Then use "Add or edit a desk" above:
+`permission_noted_on` = the day they agreed, `hours` as they told you,
+`last_checked_on` = today. Then print its block's poster (below).
+
+## Monthly desk re-check
+
+The weekly numbers show "Desks not checked in 30 days". Visit or call each one:
+still holding items, same hours? Then:
+
+```sql
+-- Desks due a check:
+select d.id, b.name as block, d.name, d.hours, d.last_checked_on
+from public.desks d join public.blocks b on b.id = d.block_id
+where d.active and not d.is_sample and (d.last_checked_on is null or d.last_checked_on < current_date - 30)
+order by d.last_checked_on nulls first;
+
+-- Checked and still fine:
+update public.desks set last_checked_on = current_date where id = '<desk id>';
+-- New hours:
+update public.desks set hours = '<hours>', last_checked_on = current_date where id = '<desk id>';
+-- No longer holding items:
+update public.desks set active = false where id = '<desk id>';
+```
+
+## Seed an item a desk is holding (with the desk's permission)
+
+Only when the desk agreed to have its items listed. The post has no hidden
+question, so check ownership yourself at the desk handover (ask what's on it,
+or for the name on an ID card). Photo optional; if you add one, take it with
+no faces, names or screens in view, and upload a copy without location data.
+Close it within 14 days or when the desk says it's gone (rule E3, "Close a
+desk-seeded post" above; the weekly numbers count the ones still open).
+
+```sql
+insert into public.found_posts (category_id, block_id, desk_id, status, room_spot, seeded_by_founder)
+values (
+  (select id from public.categories where slug = '<category slug>'),
+  (select id from public.blocks where slug = '<block slug>'),
+  '<desk id>', 'at_desk', '', true
+)
+returning short_id;
+-- ID cards also need: photo_is_private = true, id_initial = '<first letter>'.
+-- With a photo: upload it in Storage to found-photos/founder/<short id>.jpg
+-- (and -thumb.jpg at 480 px), then:
+update public.found_posts
+set photo_path = 'founder/<short id>.jpg', thumb_path = 'founder/<short id>-thumb.jpg'
+where short_id = '<short id>';
+```
+
+## Handle reports within 24 hours
+
+Each report email is one job: open it, look (section "Reports"), then act or
+dismiss the same day. An "URGENT" email (abusive message) means remove it now.
+Theft is never handled here: point people to campus security or the police.
+
+## Disputes by email
+
+When someone emails about a return or a claim (wrong person got it, owner says
+"not yet", finder didn't hand it over):
+
+1. Reply within a day: thank them and say you're looking.
+2. Look up the post and its claims and return:
+   ```sql
+   select fp.short_id, fp.status, c.id as claim_id, c.status as claim_status, c.created_at, c.decided_at,
+          r.marked_by, r.owner_confirmed_at, r.disputed, r.removed_at
+   from public.found_posts fp
+   left join public.claims c on c.found_post_id = fp.id
+   left join public.returns r on r.claim_id = c.id
+   where fp.short_id = '<short id>';
+   ```
+3. Ask each side for their account by email. Never pass on one person's email
+   to the other (promise 3).
+4. Decide, then use "Disputed return", "A return reported as fake" or "Ban a
+   user" above. Reply to both with what you did. Never blame the finder for
+   asking a check question (promise 4).
+
+## Perks for top Returners (M3)
+
+Only if a campus shop offers something. In the first days of each month, take
+last month's top Returners (only people who opted in) and email them from
+Wapas's address. This query is the `/returners` list for last month, with the
+email you need, top first (same rules: owner-confirmed returns that earned
+points, not removed, not on sample posts). Use the emails only to thank these
+people:
+
+```sql
+with last_month as (
+  select (date_trunc('month', now() at time zone 'Asia/Kolkata') - interval '1 month') at time zone 'Asia/Kolkata' as since,
+         date_trunc('month', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata' as until
+)
+select p.first_name, u.email, count(*) as returns, min(r.owner_confirmed_at) as first_return
+from public.returns r
+cross join last_month m
+join public.profiles p on p.id = r.finder_id
+join auth.users u on u.id = p.id
+left join public.found_posts fp on fp.id = r.found_post_id
+where r.owner_confirmed_at >= m.since and r.owner_confirmed_at < m.until
+  and r.removed_at is null and r.points_given > 0 and not coalesce(fp.is_sample, false)
+  and p.on_returners_list and p.status = 'active'
+group by p.id, p.first_name, u.email
+order by returns desc, first_return
+limit 10;
+```
+
+The perk is handed over in person or by the shop. No cash value, no codes in
+the app, nothing to redeem (M3). Never offer perks for posting.
+
+## Print a block poster
+
+Open `https://<site>/poster/<block slug>` in Chrome on a laptop (for example
+`/poster/block-34`). Print → Destination "Save as PDF" or the printer, Paper
+A4, Margins **None**, **Background graphics** on, Scale 100. It fits one page.
+Scan the printed QR with a phone first: it should open the post form with the
+block picked. Putting posters up needs permission (launch check item).

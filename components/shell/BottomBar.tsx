@@ -38,7 +38,7 @@ export function BottomBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[480px] border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"
+      className="print:hidden fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[480px] border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="flex h-bar items-stretch px-1">
         <li className={`flex ${sideItems.found.grow}`}>

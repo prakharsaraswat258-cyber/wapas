@@ -9,7 +9,7 @@ test('footer shows the independence line and the public page links', () => {
       'Made by an LPU student. Not affiliated with or endorsed by Lovely Professional University.'
     )
   ).toBeDefined()
-  for (const name of ['How it works', 'Desks', 'Safety', 'About', 'Privacy', 'Terms']) {
+  for (const name of ['How it works', 'Desks', 'Safety', 'Returners', 'About', 'Privacy', 'Terms']) {
     expect(screen.getByRole('link', { name })).toBeDefined()
   }
 })

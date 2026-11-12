@@ -55,6 +55,18 @@ export function formatDate(value: string | Date): string {
   return `${day} ${month} ${year}`;
 }
 
+const LONG_MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+/** The month in Kolkata ("November 2026"), or the month before it with `back = 1`. */
+export function monthLabel(now: Date, back = 0): string {
+  const parts = Object.fromEntries(partsFormat.formatToParts(now).map((p) => [p.type, p.value]));
+  const index = Number(parts.year) * 12 + Number(parts.month) - 1 - back;
+  return `${LONG_MONTHS[index % 12]} ${Math.floor(index / 12)}`;
+}
+
 /** "3 Nov" in Kolkata. */
 export function formatShortDate(value: string | Date): string {
   const { day, month } = kolkataParts(toDate(value));

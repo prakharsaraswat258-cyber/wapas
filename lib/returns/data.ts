@@ -37,6 +37,8 @@ export type MyReturn = {
 
 export type MyPoints = {
   points: number;
+  /** B-4's "Show me on the Returners list", repeated on the Points tab. */
+  onReturnersList: boolean;
   badges: { level: number; earned_at: string }[];
   returns: MyReturn[];
 };
@@ -45,7 +47,7 @@ export type MyPoints = {
 export async function getMyPoints(userId: string): Promise<MyPoints> {
   const supabase = await createClient();
   const [profile, badges, returns] = await Promise.all([
-    supabase.from("profiles").select("points").eq("id", userId).single(),
+    supabase.from("profiles").select("points, on_returners_list").eq("id", userId).single(),
     supabase.from("badges").select("level, earned_at").eq("person_id", userId).order("level"),
     supabase
       .from("returns")
@@ -61,6 +63,7 @@ export async function getMyPoints(userId: string): Promise<MyPoints> {
   if (returns.error) throw returns.error;
   return {
     points: profile.data.points,
+    onReturnersList: profile.data.on_returners_list,
     badges: badges.data,
     returns: returns.data.map((r) => ({
       id: r.id,
@@ -71,4 +74,22 @@ export async function getMyPoints(userId: string): Promise<MyPoints> {
       block_id: r.found_posts?.block_id ?? null,
     })),
   };
+}
+
+export type Returner = { firstName: string; badge: number | null; returns: number };
+
+/**
+ * R4: this month's and last month's Returners (months in Asia/Kolkata). Only
+ * people who opted in, with owner-confirmed returns that earned points, weren't
+ * removed and weren't on sample posts;
+ * first name, highest badge and count only. Sorted by count, then earliest
+ * return (the database orders them).
+ */
+export async function getReturners(): Promise<{ thisMonth: Returner[]; lastMonth: Returner[] }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_returners");
+  if (error) throw error;
+  const rows = data.map((r) => ({ month: r.month, firstName: r.first_name, badge: r.badge_level, returns: r.return_count }));
+  const pick = (month: string) => rows.filter((r) => r.month === month).map(({ month: _month, ...rest }) => rest);
+  return { thisMonth: pick("this"), lastMonth: pick("last") };
 }

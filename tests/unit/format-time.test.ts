@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { dayLabel, formatDate, formatShortDate, shortTimeAgo, timeAgo } from '@/lib/format/time'
+import { dayLabel, formatDate, formatShortDate, monthLabel, shortTimeAgo, timeAgo } from '@/lib/format/time'
 
 // 4 Nov 2026, 00:30 in Kolkata (UTC+5:30) is still 3 Nov in UTC.
 const now = new Date('2026-11-03T19:00:00Z')
@@ -56,5 +56,17 @@ describe('dayLabel', () => {
     expect(dayLabel(new Date('2026-11-03T18:45:00Z'), now)).toBe('today')
     expect(dayLabel(new Date('2026-11-03T18:00:00Z'), now)).toBe('yesterday')
     expect(dayLabel(new Date('2026-11-01T06:00:00Z'), now)).toBe('1 Nov')
+  })
+})
+
+describe('monthLabel', () => {
+  test('uses the Kolkata month, not the UTC one', () => {
+    // 30 Nov 2026 20:00 UTC is already 1 Dec in Kolkata.
+    expect(monthLabel(new Date('2026-11-30T20:00:00Z'))).toBe('December 2026')
+    expect(monthLabel(new Date('2026-11-30T18:00:00Z'))).toBe('November 2026')
+  })
+  test('the month before crosses the year', () => {
+    expect(monthLabel(new Date('2027-01-10T06:00:00Z'), 1)).toBe('December 2026')
+    expect(monthLabel(new Date('2026-11-12T06:00:00Z'), 1)).toBe('October 2026')
   })
 })

@@ -4,7 +4,7 @@ import { TagIcon } from "./TagIcon";
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-line bg-paper px-side">
+    <header className="print:hidden sticky top-0 z-10 flex h-14 items-center justify-between border-b border-line bg-paper px-side">
       <Link
         href="/"
         className="-ml-1 flex min-h-11 items-center gap-1.5 rounded-card px-1 text-teal"

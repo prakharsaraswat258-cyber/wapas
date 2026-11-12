@@ -7,6 +7,7 @@ const links = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/desks", label: "Desks" },
   { href: "/safety", label: "Safety" },
+  { href: "/returners", label: "Returners" },
   { href: "/about", label: "About" },
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
@@ -14,7 +15,7 @@ const links = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-line px-side pt-6 pb-8">
+    <footer className="print:hidden border-t border-line px-side pt-6 pb-8">
       <ul className="flex flex-wrap gap-x-5 gap-y-1">
         {links.map((link) => (
           <li key={link.href}>

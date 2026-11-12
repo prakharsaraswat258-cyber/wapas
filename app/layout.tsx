@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${bricolage.variable} ${atkinson.variable} antialiased`}>
       <body className="min-h-dvh">
-        <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-paper pb-[calc(var(--spacing-bar)+env(safe-area-inset-bottom))] md:border-x md:border-line">
+        <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-paper pb-[calc(var(--spacing-bar)+env(safe-area-inset-bottom))] md:border-x md:border-line print:max-w-none print:min-h-0 print:border-0 print:pb-0">
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />

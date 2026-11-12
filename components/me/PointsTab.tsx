@@ -1,4 +1,6 @@
-import { Award } from "lucide-react";
+import Link from "next/link";
+import { ReturnersToggle } from "@/components/me/ReturnersToggle";
+import { BadgeTag } from "@/components/returns/BadgeTag";
 import type { Block, Category } from "@/lib/found/data";
 import { formatShortDate } from "@/lib/format/time";
 import type { MyPoints } from "@/lib/returns/data";
@@ -38,11 +40,7 @@ export function PointsTab({ data, blocks, categories }: { data: MyPoints; blocks
               key={level}
               className={`flex items-center gap-3 rounded-card border p-3 ${has ? "border-teal bg-white" : "border-dashed border-line bg-paper"}`}
             >
-              <span
-                className={`flex size-10 shrink-0 items-center justify-center rounded-pill ${has ? "bg-lime text-ink" : "bg-line text-stone"}`}
-              >
-                <Award className="size-5" strokeWidth={1.75} aria-hidden="true" />
-              </span>
+              <BadgeTag level={level} earned={has} title="" className="h-10 w-16 shrink-0" />
               <span className="min-w-0">
                 <span className={`block font-bold ${has ? "text-ink" : "text-stone"}`}>{badgeName(level)}</span>
                 <span className="block text-small text-stone">{has ? "Earned" : "Not yet"}</span>
@@ -56,6 +54,13 @@ export function PointsTab({ data, blocks, categories }: { data: MyPoints; blocks
           {next - rewarded} more {next - rewarded === 1 ? "return" : "returns"} to your next badge.
         </p>
       )}
+
+      <div className="mt-6 rounded-card border border-line bg-white p-4">
+        <ReturnersToggle on={data.onReturnersList} />
+        <Link href="/returners" className="mt-1 inline-flex min-h-11 items-center text-small text-teal underline underline-offset-4">
+          See this month&apos;s Returners
+        </Link>
+      </div>
 
       <h3 className="mt-6 font-display text-h3 font-bold text-ink">Your returns</h3>
       {confirmed === 0 ? (
