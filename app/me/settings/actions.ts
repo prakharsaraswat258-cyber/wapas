@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { logActivity } from "@/lib/activity";
 import { getAccount } from "@/lib/auth/account";
-import { isProfileComplete } from "@/lib/auth/profile";
+import { getActiveMember } from "@/lib/auth/guard";
 import { PHOTO_BUCKET, PRIVATE_PHOTO_BUCKET } from "@/lib/found/data";
 import { pushAfterResponse } from "@/lib/notify";
 import { DELETE_WORD, deleteConfirmed } from "@/lib/safety/rules";
@@ -15,8 +15,8 @@ export type SettingsResult = { ok: boolean; error: string | null };
 
 /** B-4: "Show me on the Returners list" (off by default; the page comes in phase 12). */
 export async function setReturnersList(on: boolean): Promise<SettingsResult> {
-  const account = await getAccount();
-  if (!account || !isProfileComplete(account.profile)) return { ok: false, error: "You're signed out. Sign in again." };
+  const account = await getActiveMember();
+  if (!account) return { ok: false, error: "You're signed out. Sign in again." };
   const supabase = await createClient();
   const { error } = await supabase.from("profiles").update({ on_returners_list: on === true }).eq("id", account.id);
   if (error) {

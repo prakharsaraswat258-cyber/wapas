@@ -62,20 +62,14 @@ export async function pushPending(now: Date = new Date(), userIds?: string[]): P
   if (!alerts?.length) return 0;
 
   const people = [...new Set(alerts.map((a) => a.user_id))];
-  const { data: profiles, error: profileError } = await admin
-    .from("profiles")
-    .select("id")
-    .in("id", people)
-    .eq("push_on", true)
-    .eq("status", "active");
-  if (profileError) throw new Error(`push: reading profiles failed: ${profileError.message}`);
-  const pushOn = new Set((profiles ?? []).map((p) => p.id));
-  if (pushOn.size === 0) return 0;
+  if (people.length === 0) return 0;
 
+  // Each alert was already inner-joined against profiles (push_on=true, status='active'),
+  // so people already satisfies active push eligibility. Read subscriptions directly.
   const { data: subs, error: subError } = await admin
     .from("push_subscriptions")
     .select("id, user_id, endpoint, p256dh, auth")
-    .in("user_id", [...pushOn]);
+    .in("user_id", people);
   if (subError) throw new Error(`push: reading subscriptions failed: ${subError.message}`);
   const devices = new Map<string, Subscription[]>();
   for (const sub of subs ?? []) devices.set(sub.user_id, [...(devices.get(sub.user_id) ?? []), sub]);
@@ -145,11 +139,12 @@ export async function pushPending(now: Date = new Date(), userIds?: string[]): P
 /**
  * Call from any server action that may have made an alert: the push goes out
  * after the response, so the person who tapped isn't kept waiting.
+ * Passing userIds targets the push to those specific recipients, avoiding global sweeps.
  */
-export function pushAfterResponse() {
+export function pushAfterResponse(userIds?: string[]) {
   after(async () => {
     try {
-      await pushPending();
+      await pushPending(new Date(), userIds);
     } catch (error) {
       console.error(error instanceof Error ? error.message : error);
     }

@@ -2,8 +2,7 @@
 
 import { refresh } from "next/cache";
 import type { PostgrestError } from "@supabase/supabase-js";
-import { getAccount } from "@/lib/auth/account";
-import { isProfileComplete } from "@/lib/auth/profile";
+import { getActiveMember } from "@/lib/auth/guard";
 import { pushAfterResponse } from "@/lib/notify";
 import { cleanThankYou } from "@/lib/returns/rules";
 import { createClient } from "@/lib/supabase/server";
@@ -19,10 +18,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const ok: ReturnActionResult = { ok: true, error: null };
 const fail = (error: string): ReturnActionResult => ({ ok: false, error });
 
-async function member() {
-  const account = await getAccount();
-  return account && isProfileComplete(account.profile) && account.profile?.status === "active" ? account : null;
-}
+const member = getActiveMember;
 
 /** Messages raised by the return functions are written for people; anything else isn't. */
 function explain(error: PostgrestError, fallback: string): ReturnActionResult {

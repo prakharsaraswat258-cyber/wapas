@@ -123,7 +123,7 @@ export function PostFlow({
   const latest = useRef<Values>({ ...details, photo });
   useEffect(() => {
     latest.current = { ...details, photo };
-  });
+  }, [details, photo]);
 
   const elapsed = () => (timer.current ? elapsedMs(timer.current, clock()) : 0);
   const pause = () => {

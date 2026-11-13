@@ -124,14 +124,26 @@ export async function runTick(now: Date, deps: TickDeps): Promise<TickReport> {
   // Time limits first, so the alerts they write go out by push in this same tick.
   // At most MAX_TIME_ACTIONS per tick, so a backlog (the first run, an outage)
   // can't hold up pushes and email; the rest are picked up by the next ticks.
+  // Batch concurrent RPC execution in chunks of 10 to avoid connection pool exhaustion
+  // while eliminating sequential roundtrip latency.
   try {
     const due = timeActions(await deps.loadTimeRows(now), now).slice(0, MAX_TIME_ACTIONS);
-    for (const action of due) {
-      try {
-        if (await deps.applyTimeAction(action, now)) report.timeActions += 1;
-      } catch (error) {
-        // One bad row mustn't stop the rest; it's tried again next tick.
-        deps.log?.(`${action.kind} ${action.id} failed: ${error instanceof Error ? error.message : String(error)}`);
+    const BATCH_SIZE = 10;
+    for (let i = 0; i < due.length; i += BATCH_SIZE) {
+      const batch = due.slice(i, i + BATCH_SIZE);
+      const results = await Promise.allSettled(
+        batch.map(async (action) => {
+          try {
+            return await deps.applyTimeAction(action, now);
+          } catch (error) {
+            // One bad row mustn't stop the rest; it's tried again next tick.
+            deps.log?.(`${action.kind} ${action.id} failed: ${error instanceof Error ? error.message : String(error)}`);
+            return false;
+          }
+        }),
+      );
+      for (const res of results) {
+        if (res.status === "fulfilled" && res.value) report.timeActions += 1;
       }
     }
   } catch (error) {

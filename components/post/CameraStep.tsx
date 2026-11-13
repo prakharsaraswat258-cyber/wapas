@@ -39,7 +39,7 @@ export function CameraStep({
   const ready = useRef(onReady);
   useEffect(() => {
     ready.current = onReady;
-  });
+  }, [onReady]);
 
   useEffect(() => {
     let stream: MediaStream | null = null;

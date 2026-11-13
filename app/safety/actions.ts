@@ -2,8 +2,7 @@
 
 import { refresh } from "next/cache";
 import { after } from "next/server";
-import { getAccount } from "@/lib/auth/account";
-import { isProfileComplete } from "@/lib/auth/profile";
+import { getActiveMember } from "@/lib/auth/guard";
 import { emailFounderAboutReport, pushAfterResponse } from "@/lib/notify";
 import { REPORT_ALREADY, REPORT_NOTE_MAX, REPORT_THANKS, cleanNote, isReportReason, isReportTarget } from "@/lib/safety/rules";
 import { siteUrl } from "@/lib/site";
@@ -22,11 +21,7 @@ const ok = (message: string): SafetyResult => ({ ok: true, message, error: null 
 const fail = (error: string): SafetyResult => ({ ok: false, message: null, error });
 const signedOut: SafetyResult = { ok: false, message: null, error: "You're signed out. Sign in again.", signedOut: true };
 
-async function member() {
-  const account = await getAccount();
-  if (!account || !isProfileComplete(account.profile) || account.profile?.status !== "active") return null;
-  return account;
-}
+const member = getActiveMember;
 
 export async function reportContent(target: string, ref: string, reason: string, note: string): Promise<SafetyResult> {
   if (!(await member())) return signedOut;

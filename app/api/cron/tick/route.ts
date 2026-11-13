@@ -126,18 +126,24 @@ export async function POST(request: Request) {
       if (subError) fail("reading subscriptions", subError.message);
       const withDevice = new Set((subs ?? []).map((s) => s.user_id));
 
-      const users: TickUser[] = [];
-      for (const p of profiles) {
-        // Email addresses live in auth.users; read each one only when needed.
-        const { data } = await admin.auth.admin.getUserById(p.id);
-        users.push({
-          id: p.id,
-          firstName: p.first_name,
-          email: data.user?.email ?? null,
-          emailOn: p.email_on,
-          pushOn: p.push_on && withDevice.has(p.id),
-        });
-      }
+      const users: TickUser[] = await Promise.all(
+        profiles.map(async (p) => {
+          let email: string | null = null;
+          try {
+            const { data } = await admin.auth.admin.getUserById(p.id);
+            email = data?.user?.email ?? null;
+          } catch (err) {
+            console.error(`tick: reading user email for ${p.id} failed:`, err instanceof Error ? err.message : err);
+          }
+          return {
+            id: p.id,
+            firstName: p.first_name,
+            email,
+            emailOn: p.email_on,
+            pushOn: p.push_on && withDevice.has(p.id),
+          };
+        }),
+      );
       return users;
     },
     async listFounderAlerts() {

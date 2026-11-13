@@ -17,16 +17,9 @@ export async function GET(request: Request) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
       if (data.user) await logActivity(data.user.id, "sign_in", { method: "google" });
-      const forwardedHost = request.headers.get("x-forwarded-host"); // original origin before load balancer
-      const isLocalEnv = process.env.NODE_ENV === "development";
-      if (isLocalEnv) {
-        // we can be sure that there is no load balancer in between, so no need to watch for X-Forwarded-Host
-        return NextResponse.redirect(`${origin}${next}`);
-      } else if (forwardedHost) {
-        return NextResponse.redirect(`https://${forwardedHost}${next}`);
-      } else {
-        return NextResponse.redirect(`${origin}${next}`);
-      }
+      const configuredSite = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");
+      const baseOrigin = configuredSite || origin;
+      return NextResponse.redirect(`${baseOrigin}${next}`);
     }
   }
 

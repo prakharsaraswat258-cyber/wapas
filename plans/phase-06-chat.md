@@ -56,7 +56,7 @@ Promise 3: owner and finder talk without sharing phone numbers or emails. The ch
 - Mark returned, thank-you, points (phase 07); push/email for messages (phase 08); reminders when nobody replies (phase 10); report/block actions (phase 11).
 
 ## Done when
-- [ ] `npm run check` passes.
-- [ ] `npm run e2e -- tests/phase-06-chat.spec.ts` passes with two browser contexts: after approval, the finder sends "Block 34 ground floor, 2pm?" and the owner sees it without reloading within 5 seconds; a third signed-in user gets a 404 on the chat URL; neither side sees the other's email anywhere on the page (assert the test emails are absent from the HTML).
-- [ ] An RLS test proves a non-participant can't select or insert messages, and a participant can't insert after the claim is withdrawn.
+- [x] `npm run check` passes.
+- [x] `npm run e2e -- tests/phase-06-chat.spec.ts` passes with two browser contexts: after approval, the finder sends "Block 34 ground floor, 2pm?" and the owner sees it without reloading within 5 seconds; a third signed-in user gets a 404 on the chat URL; neither side sees the other's email anywhere on the page (assert the test emails are absent from the HTML).
+- [x] An RLS test proves a non-participant can't select or insert messages, and a participant can't insert after the claim is withdrawn.
 - [ ] By hand with two phones: chat back and forth; the safety tip shows; typing a 10-digit number shows the tip once.

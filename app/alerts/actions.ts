@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { getAccount } from "@/lib/auth/account";
-import { isProfileComplete } from "@/lib/auth/profile";
+import { getActiveMember } from "@/lib/auth/guard";
 import { pushAfterResponse } from "@/lib/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -20,10 +20,7 @@ type SerializedSubscription = { endpoint?: unknown; keys?: { p256dh?: unknown; a
 const str = (value: unknown, max: number) =>
   typeof value === "string" && value.length > 0 && value.length <= max ? value : null;
 
-async function signedIn() {
-  const account = await getAccount();
-  return account && isProfileComplete(account.profile) && account.profile?.status === "active" ? account : null;
-}
+const signedIn = getActiveMember;
 
 async function syncPushOn(userId: string) {
   const supabase = await createClient();
@@ -106,6 +103,6 @@ export async function setEmailOn(on: boolean): Promise<AlertsResult> {
  * database already made go out, so calling it does nothing else.
  */
 export async function pushNewAlerts(): Promise<void> {
-  if (!(await getAccount())) return;
+  if (!(await signedIn())) return;
   pushAfterResponse();
 }

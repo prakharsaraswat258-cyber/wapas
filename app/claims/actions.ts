@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { logActivity } from "@/lib/activity";
 import { getAccount } from "@/lib/auth/account";
-import { isProfileComplete } from "@/lib/auth/profile";
+import { getActiveMember } from "@/lib/auth/guard";
 import { claimLimitLine, sentLine } from "@/lib/claims/present";
 import { nearestDesk } from "@/lib/desks";
 import { formatDate } from "@/lib/format/time";
@@ -24,11 +24,7 @@ const SHORT_ID = /^[a-z0-9]{8}$/;
 const ok = (message: string | null = null): ActionResult => ({ ok: true, message, error: null });
 const fail = (error: string): ActionResult => ({ ok: false, message: null, error });
 
-async function member() {
-  const account = await getAccount();
-  if (!account || !isProfileComplete(account.profile) || account.profile?.status !== "active") return null;
-  return account;
-}
+const member = getActiveMember;
 
 /** Messages raised by the claim functions are written for people; anything else isn't. */
 function explain(error: PostgrestError, fallback: string): ActionResult {
@@ -55,7 +51,7 @@ export async function sendClaim(shortId: string, answer: string, note: string): 
   if (result.outcome === "limit" || result.outcome === "paused") {
     pushAfterResponse();
     refresh();
-    return fail(claimLimitLine(formatDate(result.paused_until)));
+    return fail(claimLimitLine(result.paused_until ? formatDate(result.paused_until) : "7 days"));
   }
   const { data: question } = await supabase.rpc("get_claim_question", { p_short_id: shortId });
   pushAfterResponse();
@@ -64,7 +60,7 @@ export async function sendClaim(shortId: string, answer: string, note: string): 
 }
 
 export async function withdrawClaim(claimId: string): Promise<ActionResult> {
-  if (!(await getAccount())) return fail("You're signed out. Sign in again.");
+  if (!(await member())) return fail("You're signed out. Sign in again.");
   if (!UUID.test(claimId)) return fail("Something went wrong. Try again.");
   const supabase = await createClient();
   const { error } = await supabase.rpc("withdraw_claim", { p_claim_id: claimId });

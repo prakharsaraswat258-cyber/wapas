@@ -56,6 +56,7 @@ export type SettingsState = { message: string | null; error: string | null };
 export async function updateFirstName(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
   const account = await getAccount();
   if (!account) return { message: null, error: "You're signed out. Sign in again." };
+  if (account.profile?.status === "banned") return { message: null, error: "This account can't be edited." };
   const name = checkFirstName(formData.get("first_name"));
   if (!name.ok) return { message: null, error: name.error };
   const supabase = await createClient();

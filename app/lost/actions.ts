@@ -2,8 +2,7 @@
 
 import { refresh } from "next/cache";
 import type { PostgrestError } from "@supabase/supabase-js";
-import { getAccount } from "@/lib/auth/account";
-import { isProfileComplete } from "@/lib/auth/profile";
+import { getActiveMember } from "@/lib/auth/guard";
 import { lostInputProblem } from "@/lib/lost/rules";
 import { createClient } from "@/lib/supabase/server";
 
@@ -48,11 +47,7 @@ function cleanInput(input: LostInput): LostInput | null {
   };
 }
 
-async function member() {
-  const account = await getAccount();
-  if (!account || !isProfileComplete(account.profile) || account.profile?.status !== "active") return null;
-  return account;
-}
+const member = getActiveMember;
 
 function explain(error: PostgrestError, fallback: string): string {
   // 23514: a rule in the lost-report functions; its message is written for people.
@@ -130,7 +125,7 @@ export async function updateLostReport(
 }
 
 export async function closeLostReport(reportId: string, gotItBack: boolean): Promise<LostActionResult> {
-  if (!(await getAccount())) return { ok: false, error: "You're signed out. Sign in again." };
+  if (!(await member())) return { ok: false, error: "You're signed out. Sign in again." };
   if (!UUID.test(text(reportId))) return { ok: false, error: "Something went wrong. Try again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("close_lost_report", {
@@ -144,7 +139,7 @@ export async function closeLostReport(reportId: string, gotItBack: boolean): Pro
 
 /** L7: "Keep looking for 30 more days" from the day-25 reminder. */
 export async function extendLostReport(reportId: string): Promise<LostActionResult> {
-  if (!(await getAccount())) return { ok: false, error: "You're signed out. Sign in again." };
+  if (!(await member())) return { ok: false, error: "You're signed out. Sign in again." };
   if (!UUID.test(text(reportId))) return { ok: false, error: "Something went wrong. Try again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("extend_lost_report", { p_report_id: reportId });
@@ -154,7 +149,7 @@ export async function extendLostReport(reportId: string): Promise<LostActionResu
 }
 
 export async function dismissMatch(reportId: string, shortId: string): Promise<LostActionResult> {
-  if (!(await getAccount())) return { ok: false, error: "You're signed out. Sign in again." };
+  if (!(await member())) return { ok: false, error: "You're signed out. Sign in again." };
   if (!UUID.test(text(reportId)) || !SHORT_ID.test(text(shortId))) {
     return { ok: false, error: "Something went wrong. Try again." };
   }

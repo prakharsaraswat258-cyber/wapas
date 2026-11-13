@@ -2,6 +2,7 @@
 
 import { logActivity } from "@/lib/activity";
 import { getAccount } from "@/lib/auth/account";
+import { getActiveMember } from "@/lib/auth/guard";
 import { isProfileComplete } from "@/lib/auth/profile";
 import { isHandover, type Handover } from "@/lib/found/post-rules";
 import { PHOTO_BUCKET } from "@/lib/found/data";
@@ -135,7 +136,7 @@ async function removePublicCopyOfPrivatePhoto(
  * just after posting.
  */
 export async function finishPostTimer(postId: string, seconds: number): Promise<boolean> {
-  const account = await getAccount();
+  const account = await getActiveMember();
   if (!account) return false;
   if (!UUID.test(asText(postId)) || !Number.isInteger(seconds) || seconds < 0 || seconds > MAX_SECONDS) return false;
   const { data, error } = await createAdminClient()

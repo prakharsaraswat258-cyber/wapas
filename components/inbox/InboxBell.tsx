@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -13,7 +12,6 @@ import { INBOX_READ_EVENT } from "./MarkInboxRead";
  * when the tab comes back into view, and once a minute while it's open.
  */
 export function InboxBell() {
-  const pathname = usePathname();
   const [unread, setUnread] = useState(false);
 
   useEffect(() => {
@@ -46,7 +44,7 @@ export function InboxBell() {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener(INBOX_READ_EVENT, check);
     };
-  }, [pathname]);
+  }, []);
 
   return (
     <Link

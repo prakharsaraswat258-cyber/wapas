@@ -186,13 +186,19 @@ export function ChatRoom({
     if (!hasUnreadFromOther(messages, myId) || markingRead.current) return;
     if (document.visibilityState !== "visible") return;
     markingRead.current = true;
-    void supabase.rpc("mark_chat_read", { p_claim_id: claimId }).then(({ error }) => {
-      markingRead.current = false;
-      if (!error) {
-        const now = new Date().toISOString();
-        setMessages((current) => current.map((m) => (m.sender_id !== myId && !m.read_at ? { ...m, read_at: now } : m)));
+    void (async () => {
+      try {
+        const { error } = await supabase.rpc("mark_chat_read", { p_claim_id: claimId });
+        if (!error) {
+          const now = new Date().toISOString();
+          setMessages((current) => current.map((m) => (m.sender_id !== myId && !m.read_at ? { ...m, read_at: now } : m)));
+        }
+      } catch {
+        // network glitch / aborted request; do not leave markingRead deadlocked
+      } finally {
+        markingRead.current = false;
       }
-    });
+    })();
   }, [messages, myId, supabase, claimId]);
 
   // Newest at the bottom: keep it in view as messages arrive.
