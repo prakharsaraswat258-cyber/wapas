@@ -49,13 +49,13 @@ export function createSeedClient(): Admin {
 }
 
 const blocks = [
-  { slug: "block-32", name: "Block 32", sort_order: 32, area: "academic", neighbour_slugs: ["block-33"] },
-  { slug: "block-33", name: "Block 33", sort_order: 33, area: "academic", neighbour_slugs: ["block-32", "block-34"] },
-  { slug: "block-34", name: "Block 34", sort_order: 34, area: "academic", neighbour_slugs: ["block-33", "block-35", "library"] },
-  { slug: "block-35", name: "Block 35", sort_order: 35, area: "academic", neighbour_slugs: ["block-34", "block-36"] },
-  { slug: "block-36", name: "Block 36", sort_order: 36, area: "academic", neighbour_slugs: ["block-35"] },
+  { slug: "block-32", name: "Block 32", sort_order: 32, area: "academic", neighbour_slugs: ["block-30", "block-31", "block-33", "block-34"] },
+  { slug: "block-33", name: "Block 33", sort_order: 33, area: "academic", neighbour_slugs: ["block-31", "block-32", "block-34", "block-35"] },
+  { slug: "block-34", name: "Block 34", sort_order: 34, area: "academic", neighbour_slugs: ["block-32", "block-33", "block-35", "block-36", "library"] },
+  { slug: "block-35", name: "Block 35", sort_order: 35, area: "academic", neighbour_slugs: ["block-33", "block-34", "block-36", "block-37"] },
+  { slug: "block-36", name: "Block 36", sort_order: 36, area: "academic", neighbour_slugs: ["block-34", "block-35", "block-37", "block-38"] },
   { slug: "library", name: "Library", sort_order: 61, area: "library", neighbour_slugs: ["block-34"] },
-  { slug: "bh-1", name: "Hostel BH-1", sort_order: 63, area: "hostel", neighbour_slugs: [] },
+  { slug: "bh-1", name: "Hostel BH-1", sort_order: 63, area: "hostel", neighbour_slugs: ["hostel"] },
 ] as const;
 
 const desks = [
