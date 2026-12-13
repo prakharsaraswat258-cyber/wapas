@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 // Draft, not legal advice (DPDP Act 2023, CHECK C1). The founder has a
-// professional review it before launch (phase 13, plans/STATUS.md).
+// professional review it before launch.
 export default function Page() {
   return (
     <TextPage title="Privacy" intro="Wapas keeps as little as it can, and only to get things back to their owners.">

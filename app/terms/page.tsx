@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 // Draft, not legal advice (IT Rules 2021 C2, Contract Act s.71 C3). The founder
-// has a professional review it before launch (phase 13, plans/STATUS.md).
+// has a professional review it before launch.
 export default function Page() {
   return (
     <TextPage title="Terms" intro="The short version: be honest, be kind, and give things back.">
