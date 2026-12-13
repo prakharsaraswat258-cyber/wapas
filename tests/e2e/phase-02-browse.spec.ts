@@ -10,7 +10,7 @@ test('filter the feed by Block 34 and open the water bottle at the desk', async 
   test.slow()
   await page.goto('/')
 
-  await page.getByRole('navigation', { name: 'Filter by block' }).getByRole('link', { name: 'Block 34', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Filter by block' }).selectOption({ label: 'Block 34' })
   await expect(page).toHaveURL(/[?&]block=block-34\b/)
 
   const cards = page.getByRole('list', { name: 'Found items' }).getByRole('listitem')
@@ -35,7 +35,6 @@ test('filter the feed by Block 34 and open the water bottle at the desk', async 
   // Rule C7: no in-app claim for items at a desk.
   await expect(page.getByRole('button', { name: /This is mine/ })).toHaveCount(0)
   await expect(page.getByText('Wapas is for lost items.', { exact: false })).toBeVisible()
-  await expect(page.getByText(INDEPENDENCE_LINE)).toBeVisible()
 })
 
 test('item pages carry WhatsApp preview tags', async ({ page }) => {
@@ -98,12 +97,13 @@ test('unknown items get a friendly 404', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'See desks' })).toBeVisible()
 })
 
-test('every public page ends with the independence line', async ({ page }) => {
+test('the independence line is on About, Me, Privacy and Terms, and nothing scrolls sideways', async ({ page }) => {
   test.slow()
-  for (const path of ['/', '/desks', '/desks/block-34', '/how-it-works', '/about', '/safety', '/privacy', '/terms', '/found/new']) {
+  for (const path of ['/', '/desks', '/desks/block-34', '/how-it-works', '/about', '/me', '/safety', '/privacy', '/terms', '/found/new']) {
     await page.goto(path)
-    // In the footer (every public page footer ends with it); /privacy also repeats it in the page.
-    await expect(page.getByRole('contentinfo').getByText(INDEPENDENCE_LINE), path).toBeVisible()
+    if (['/about', '/me', '/privacy', '/terms'].includes(path)) {
+      await expect(page.getByText(INDEPENDENCE_LINE).first(), path).toBeVisible()
+    }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(overflow, path).toBeLessThanOrEqual(0)
   }

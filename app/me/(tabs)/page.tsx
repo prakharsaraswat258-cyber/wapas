@@ -14,6 +14,7 @@ import { getReferenceData } from "@/lib/found/data";
 import { getMyPosts } from "@/lib/found/mine";
 import { getMyPoints } from "@/lib/returns/data";
 import { PointsTab } from "@/components/me/PointsTab";
+import { MoreLinks } from "@/components/shell/MoreLinks";
 import { LostReportsTab } from "@/components/me/LostReportsTab";
 import { getMyLostMatches, getMyLostReports } from "@/lib/lost/data";
 
@@ -34,12 +35,17 @@ export default async function Page({ searchParams }: PageProps<"/me">) {
   const account = await getAccount();
   if (!account || !isProfileComplete(account.profile)) {
     return (
-      <SignInPrompt
-        title="Me"
-        message="Sign in to see your posts and claims."
-        reason="to see your posts and claims"
-        finishing={Boolean(account)}
-      />
+      <>
+        <SignInPrompt
+          title="Me"
+          message="Sign in to see your posts and claims."
+          reason="to see your posts and claims"
+          finishing={Boolean(account)}
+        />
+        <div className="px-side pb-12">
+          <MoreLinks />
+        </div>
+      </>
     );
   }
 
@@ -155,6 +161,7 @@ export default async function Page({ searchParams }: PageProps<"/me">) {
           )}
         </>
       )}
+      <MoreLinks />
     </section>
   );
 }

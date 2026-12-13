@@ -49,10 +49,12 @@ Load both from Google Fonts with the framework's font loader (self-hosted at bui
 
 - **Main button (lime pill):** lime fill, ink text, bold, full width on forms. One per screen.
 - **Secondary button:** white fill, teal 1.5 px border, teal text.
-- **Chip (block, category):** white, `line` border; selected = teal fill, white text. Horizontal scroll row; recent blocks first.
+- **Chip (block, category):** white, `line` border; selected = teal fill, white text. Categories: one horizontal scroll row.
+- **Place picker:** one search field ("Block number, Library, Hostel…") with a few chips under it (recent places, then what fits the search) and "Somewhere else", where the finder types the spot. Once picked it folds to one chip and "Change". Home filters blocks with one dropdown.
+- **What is it?:** a short text field in the finder's words, with the category chips under it as quick picks. The category is guessed from the words unless a chip is tapped.
 - **Item card:** photo (4:3, rounded top), lime tag label in a corner showing the block ("Block 34"), category, "2 h ago", status line ("With the finder" / "At Block 34 security post" / "Left where found"). ID cards: icon instead of photo + "Photo hidden to protect the owner".
 - **Bottom bar:** Found · **＋ I found something** (centre, larger lime circle) · Lost something? · Me. Bell (inbox) top right with unread dot.
-- **Footer:** one wrapping row of plain links (How it works · Desks · Looking for · Safety · Returners · About · Privacy · Terms), then the independence line in stone: "Made by an LPU student. Not affiliated with or endorsed by Lovely Professional University."
+- **No footer.** The pages about Wapas (How it works · Safety · Looking for · Returners · About · Privacy · Terms) are one row of plain links at the end of Me, then the independence line in stone: "Made by an LPU student. Not affiliated with or endorsed by Lovely Professional University." The line is also on About, Privacy, Terms and the desk posters.
 - **Empty state:** never a dead end. Show the block's desk and one action ("Tell me when something turns up" / "Post it in a minute").
 - **Timer line (F-2):** "Posted in **41 seconds**. Thank you, Aman." Big number in Bricolage.
 

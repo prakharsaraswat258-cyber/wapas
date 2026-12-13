@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 import { CategoryIcon } from "@/components/found/CategoryIcon";
 import type { Block, Category } from "@/lib/found/data";
+import { matchPlaces, startingPlaces } from "@/lib/found/places";
 import { MAX_LOST_BLOCKS, toggleBlock } from "@/lib/lost/rules";
 
 export type WhenChoice = "today" | "yesterday" | "week" | "dates";
@@ -54,7 +55,17 @@ export function LostSearchForm({
   const [when, setWhen] = useState<WhenChoice | null>(initial.when);
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
+  const [query, setQuery] = useState("");
   const full = picked.length >= MAX_LOST_BLOCKS;
+  // 60 blocks don't fit in a row: the picked ones, then what fits the search
+  // (or Library and the hostels before anything is typed).
+  const matches = (query.trim() ? matchPlaces(blocks, query, 8) : startingPlaces(blocks, [], 4)).concat(
+    blocks.filter((b) => b.slug === "somewhere-else"),
+  );
+  const shown = [
+    ...blocks.filter((b) => picked.includes(b.slug)),
+    ...matches.filter((b) => !picked.includes(b.slug)),
+  ];
   const datesReady = when !== "dates" || (from !== "" && to !== "" && from <= to);
   const ready = Boolean(category) && picked.length > 0 && when !== null && datesReady;
 
@@ -82,31 +93,43 @@ export function LostSearchForm({
 
       <fieldset className="min-w-0">
         <Legend hint="Up to 3">Where?</Legend>
-        <div className="-mx-side mt-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div role="group" aria-label="Blocks" className="flex w-max gap-2 px-side py-1">
-            {blocks.map((b) => {
-              const on = picked.includes(b.slug);
-              const blocked = !on && full;
-              return (
-                <label
-                  key={b.id}
-                  className={`${chipBase} ${on ? chipOn : chipOff} ${blocked ? "opacity-50" : ""}`}
-                >
-                  <input
-                    type="checkbox"
-                    name="blocks"
-                    value={b.slug}
-                    checked={on}
-                    disabled={blocked}
-                    onChange={() => setPicked((p) => toggleBlock(p, b.slug))}
-                    className={hiddenInput}
-                  />
-                  {b.name}
-                </label>
-              );
-            })}
-          </div>
+        <input
+          type="search"
+          aria-label="Find a block or place"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter here picks nothing and never sends the form half done.
+            if (e.key === "Enter") e.preventDefault();
+          }}
+          placeholder="Block number, Library, Hostel…"
+          autoComplete="off"
+          enterKeyHint="done"
+          className={dateInput}
+        />
+        <div role="group" aria-label="Blocks" className="mt-2 flex flex-wrap gap-2">
+          {shown.map((b) => {
+            const on = picked.includes(b.slug);
+            const blocked = !on && full;
+            return (
+              <label key={b.id} className={`${chipBase} ${on ? chipOn : chipOff} ${blocked ? "opacity-50" : ""}`}>
+                <input
+                  type="checkbox"
+                  name="blocks"
+                  value={b.slug}
+                  checked={on}
+                  disabled={blocked}
+                  onChange={() => setPicked((p) => toggleBlock(p, b.slug))}
+                  className={hiddenInput}
+                />
+                {b.name}
+              </label>
+            );
+          })}
         </div>
+        {query.trim() && matches.length <= 1 && (
+          <p className="mt-1 text-small text-stone">No block by that name. Try a number, or pick &ldquo;Somewhere else&rdquo;.</p>
+        )}
         {full && <p className="mt-1 text-small text-stone">That&apos;s 3. Tap one to swap it.</p>}
       </fieldset>
 

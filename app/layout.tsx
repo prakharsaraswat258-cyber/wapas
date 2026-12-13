@@ -3,7 +3,6 @@ import { Atkinson_Hyperlegible_Next, Bricolage_Grotesque } from "next/font/googl
 import { Suspense } from "react";
 import { ServiceWorkerSetup } from "@/components/alerts/ServiceWorkerSetup";
 import { BottomBar } from "@/components/shell/BottomBar";
-import { Footer } from "@/components/shell/Footer";
 import { Header } from "@/components/shell/Header";
 import { NavProgress } from "@/components/shell/NavProgress";
 import { TestModeStrip } from "@/components/shell/TestModeStrip";
@@ -55,7 +54,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main id="main" className="mx-auto w-full max-w-[1200px] flex-1">
             {children}
           </main>
-          <Footer />
         </div>
         <BottomBar />
         <ServiceWorkerSetup />

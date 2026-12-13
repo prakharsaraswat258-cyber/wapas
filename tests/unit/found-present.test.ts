@@ -36,7 +36,7 @@ describe('pageState', () => {
 
 describe('share text', () => {
   test('title names category and block', () => {
-    expect(shareTitle({ name: 'Water bottle' }, block)).toBe('Water bottle found in Block 34')
+    expect(shareTitle('Water bottle', block)).toBe('Water bottle found in Block 34')
   })
 
   test('recent posts say how long ago', () => {

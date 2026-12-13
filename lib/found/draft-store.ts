@@ -19,6 +19,8 @@ export type StoredDraft = {
   blockId: string | null;
   roomSpot: string;
   categoryId: string | null;
+  categoryPicked?: boolean;
+  itemName?: string;
   status: Handover | null;
   question: string;
   answer: string;

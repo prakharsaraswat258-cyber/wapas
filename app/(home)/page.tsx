@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BlockDesks } from "@/components/found/BlockDesks";
 import { ChipRow } from "@/components/found/ChipRow";
+import { BlockFilter } from "@/components/home/BlockFilter";
 import { FoundCard } from "@/components/found/FoundCard";
 import { OlderPosts } from "@/components/found/OlderPosts";
 import { TellMeLink } from "@/components/lost/TellMeLink";
@@ -35,18 +36,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const category = categories.find((c) => c.slug === param(params.category));
   const countLine = returnCountLine(returnCount ?? 0);
 
-  const blockChips = [
-    {
-      label: "All blocks",
-      href: feedHref({ category: category?.slug }),
-      selected: !block,
-    },
-    ...blocks.map((b) => ({
-      label: b.name,
-      href: feedHref({ block: b.slug, category: category?.slug }),
-      selected: b.id === block?.id,
-    })),
-  ];
+  const blockOptions = blocks.map((b) => ({ slug: b.slug, label: b.name, href: feedHref({ block: b.slug, category: category?.slug }) }));
   const categoryChips = [
     {
       label: "Everything",
@@ -67,7 +57,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
       <section aria-label="Found on campus" className="mt-5 min-w-0 lg:mt-8">
         <div className="flex flex-col gap-2">
-          <ChipRow label="Filter by block" chips={blockChips} />
+          <BlockFilter
+            options={blockOptions}
+            allHref={feedHref({ category: category?.slug })}
+            selected={block?.slug ?? null}
+          />
           <ChipRow label="Filter by category" chips={categoryChips} />
         </div>
 

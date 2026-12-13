@@ -18,7 +18,7 @@ import { getReferenceData } from "@/lib/found/data";
 import { getMyPost, myPhotoUrl } from "@/lib/found/mine";
 import MyPostSkeleton from "./skeleton";
 import { isHandover } from "@/lib/found/post-rules";
-import { ID_CARD_SLUG, myStatusLine } from "@/lib/found/present";
+import { ID_CARD_SLUG, itemTitle, myStatusLine } from "@/lib/found/present";
 import { canAnswerStillHaveIt, isOpen, isOpenStatus } from "@/lib/rules/time";
 import { getReturnForClaim } from "@/lib/returns/data";
 import { handoverState, ownerItemNoun } from "@/lib/returns/rules";
@@ -106,7 +106,7 @@ async function PostBody({ params }: PageProps<"/me/found/[shortId]">) {
         </p>
       )}
 
-      <h1 className="mt-4 font-display text-h1 font-bold text-ink">{isIdCard ? "ID card" : (category?.name ?? "Item")}</h1>
+      <h1 className="mt-4 font-display text-h1 font-bold text-ink">{category ? itemTitle(post, category) : "Item"}</h1>
       <ul className="mt-2 flex flex-col gap-1 text-ink">
         <li className="flex gap-2">
           <MapPin className="mt-0.5 size-5 shrink-0 text-teal" strokeWidth={1.75} aria-hidden="true" />

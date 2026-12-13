@@ -23,7 +23,7 @@ import { nearestDesk } from "@/lib/desks";
 import { formatDate, timeAgo } from "@/lib/format/time";
 import { getPost, getReferenceData, isPostHidden, photoUrl, type Desk, type PublicPost } from "@/lib/found/data";
 import ClaimSkeleton from "./skeleton";
-import { ID_CARD_SLUG } from "@/lib/found/present";
+import { ID_CARD_SLUG, itemTitle, placeName } from "@/lib/found/present";
 import { isFinderSlowToReply, isOpen } from "@/lib/rules/time";
 import { getReturnForClaim } from "@/lib/returns/data";
 import { handoverState, ownerItemNoun } from "@/lib/returns/rules";
@@ -67,11 +67,11 @@ async function ClaimBody({ params }: PageProps<"/item/[shortId]/claim">) {
 
   const now = new Date();
   const isIdCard = category.slug === ID_CARD_SLUG;
-  const title = isIdCard ? "ID card" : category.name;
+  const title = itemTitle(post, category);
   const desk = post.desk_id ? (desks.find((d) => d.id === post.desk_id) ?? null) : null;
   const handoverDesk = nearestDesk(block, blocks, desks);
   const summary = (
-    <ItemSummary post={post} title={title} blockName={block.name} icon={category.icon} isIdCard={isIdCard} now={now} />
+    <ItemSummary post={post} title={title} blockName={placeName(post, block)} icon={category.icon} isIdCard={isIdCard} now={now} />
   );
 
   if (!account || !isProfileComplete(account.profile)) {

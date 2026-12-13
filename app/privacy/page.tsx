@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GrievanceOfficer, LastUpdated } from "@/components/shell/Grievance";
 import { TextPage, TextSection } from "@/components/shell/TextPage";
-import { INDEPENDENCE_LINE } from "@/components/shell/Footer";
+import { INDEPENDENCE_LINE } from "@/components/shell/MoreLinks";
 
 export const metadata: Metadata = {
   title: "Privacy · Wapas",

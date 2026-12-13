@@ -4,7 +4,7 @@ import { CategoryIcon } from "@/components/found/CategoryIcon";
 import { timeAgo } from "@/lib/format/time";
 import { photoUrl, type Block, type Category, type Desk } from "@/lib/found/data";
 import type { MyPost } from "@/lib/found/mine";
-import { ID_CARD_SLUG, myStatusLine } from "@/lib/found/present";
+import { ID_CARD_SLUG, itemTitle, myStatusLine, placeName } from "@/lib/found/present";
 import { isOpen, isOpenStatus } from "@/lib/rules/time";
 
 // One of the finder's own posts in Me → Found by me. Opens the edit page.
@@ -45,8 +45,8 @@ export function MyPostRow({
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-bold text-ink">
-          {isIdCard ? "ID card" : (category?.name ?? "Item")}
-          {block ? ` · ${block.name}` : ""}
+          {category ? itemTitle(post, category) : "Item"}
+          {block ? ` · ${placeName(post, block)}` : ""}
         </span>
         <span className={`truncate text-small ${open ? "text-teal" : "text-stone"}`}>
           {line}

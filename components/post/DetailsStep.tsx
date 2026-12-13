@@ -1,10 +1,12 @@
 "use client";
 
-import { Camera, EyeOff, Hand, Info, LoaderCircle, MapPin, ShieldCheck, Users, WifiOff } from "lucide-react";
+import { Camera, EyeOff, Hand, Info, LoaderCircle, MapPin, Search, ShieldCheck, Users, WifiOff } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { BlockTag } from "@/components/found/BlockTag";
-import { CategoryIcon } from "@/components/found/CategoryIcon";
 import type { Block, Desk, PostingCategory } from "@/lib/found/data";
+import { guessCategorySlug, ITEM_NAME_MAX } from "@/lib/found/item-name";
+import { isSomewhereElse, matchPlaces, startingPlaces } from "@/lib/found/places";
 import {
   ANSWER_MAX,
   asksHiddenDetail,
@@ -21,6 +23,10 @@ export type DetailValues = {
   blockId: string | null;
   roomSpot: string;
   categoryId: string | null;
+  /** True once the finder taps a category: typing no longer changes it. */
+  categoryPicked: boolean;
+  /** "What is it?" in the finder's words. */
+  itemName: string;
   status: Handover | null;
   question: string;
   answer: string;
@@ -97,10 +103,136 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/**
+ * One search field for the place: a block number ("34"), a named place
+ * (Library, a hostel), or "Somewhere else" with the spot typed. Once picked,
+ * it folds to one chip, with the room or spot under it.
+ */
+function PlacePicker({
+  blocks,
+  recentSlugs,
+  chosen,
+  roomSpot,
+  onPick,
+  onSpot,
+}: {
+  blocks: Block[];
+  recentSlugs: string[];
+  chosen: Block | null;
+  roomSpot: string;
+  /** spot: a new room or spot to set with the place (undefined keeps it). */
+  onPick: (block: Block | null, spot?: string) => void;
+  onSpot: (spot: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [focusSearch, setFocusSearch] = useState(false);
+  const somewhere = blocks.find((b) => isSomewhereElse(b.slug)) ?? null;
+  const typed = query.trim();
+  const list = typed ? matchPlaces(blocks, typed) : startingPlaces(blocks, recentSlugs);
+
+  if (chosen) {
+    const elsewhere = isSomewhereElse(chosen.slug);
+    return (
+      <>
+        <div className="mt-2 flex items-center gap-2">
+          <div role="radiogroup" aria-label="Block" className="flex">
+            <Chip name="block" checked onChange={() => {}}>
+              <MapPin className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              {chosen.name}
+            </Chip>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setFocusSearch(true);
+              onPick(null, elsewhere ? "" : undefined);
+            }}
+            className="min-h-10 px-2 text-small font-bold text-teal underline underline-offset-4"
+          >
+            Change
+          </button>
+        </div>
+        <label htmlFor="room-spot" className="mt-3 block text-small font-bold text-ink">
+          {elsewhere ? (
+            "Where exactly?"
+          ) : (
+            <>
+              Room or spot <span className="font-normal text-stone">(optional)</span>
+            </>
+          )}
+        </label>
+        <input
+          id="room-spot"
+          value={roomSpot}
+          onChange={(e) => onSpot(e.target.value)}
+          maxLength={ROOM_SPOT_MAX}
+          placeholder={elsewhere ? "Road by Block 32, Uni Mall, the park…" : "Room 302, back row"}
+          autoComplete="off"
+          autoFocus={elsewhere && !roomSpot}
+          className={inputClass}
+        />
+      </>
+    );
+  }
+
+  const pick = (b: Block) => {
+    // Typed a place that isn't a block: it becomes the spot for "Somewhere else".
+    if (isSomewhereElse(b.slug)) onPick(b, typed && list.length === 0 ? typed : "");
+    else onPick(b);
+  };
+
+  return (
+    <>
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3 mt-1 size-5 -translate-y-1/2 text-stone"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+        <input
+          id="place-search"
+          type="search"
+          aria-label="Block number or place"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            const first = list[0] ?? (typed ? somewhere : null);
+            if (first) pick(first);
+          }}
+          placeholder="Block number, Library, Hostel…"
+          autoComplete="off"
+          enterKeyHint="done"
+          autoFocus={focusSearch}
+          className={`${inputClass} pl-10`}
+        />
+      </div>
+      <div role="radiogroup" aria-label="Block" className="mt-2 flex flex-wrap gap-2">
+        {list.map((b) => (
+          <Chip key={b.id} name="block" checked={false} onChange={() => pick(b)}>
+            {b.name}
+          </Chip>
+        ))}
+        {somewhere && (
+          <Chip name="block" checked={false} onChange={() => pick(somewhere)}>
+            {somewhere.name}
+          </Chip>
+        )}
+      </div>
+      {typed && list.length === 0 && (
+        <p className="mt-1 text-small text-stone">No block by that name. Pick &ldquo;Somewhere else&rdquo; to keep what you typed.</p>
+      )}
+    </>
+  );
+}
+
 export function DetailsStep({
   values,
   onChange,
   blocks,
+  recentSlugs,
   categories,
   handoverDesk,
   securityDesk,
@@ -114,8 +246,10 @@ export function DetailsStep({
 }: {
   values: DetailValues;
   onChange: (patch: Partial<DetailValues>) => void;
-  /** Blocks in display order (pre-picked and recent first). */
+  /** Every place, in number order. */
   blocks: Block[];
+  /** Recently used places on this phone (the pre-picked one first). */
+  recentSlugs: string[];
   categories: PostingCategory[];
   /** The nearest listed desk for the chosen block; null hides "Left at a desk". */
   handoverDesk: Desk | null;
@@ -171,43 +305,51 @@ export function DetailsStep({
       )}
 
       <Section title="Where did you find it?">
-        <div className="-mx-side mt-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div role="radiogroup" aria-label="Block" className="flex w-max gap-2 px-side py-1">
-            {blocks.map((b) => (
-              <Chip key={b.id} name="block" checked={b.id === values.blockId} onChange={() => onChange({ blockId: b.id })}>
-                {b.name}
-              </Chip>
-            ))}
-          </div>
-        </div>
-        <label htmlFor="room-spot" className="mt-3 block text-small font-bold text-ink">
-          Room or spot <span className="font-normal text-stone">(optional)</span>
-        </label>
-        <input
-          id="room-spot"
-          value={values.roomSpot}
-          onChange={(e) => onChange({ roomSpot: e.target.value })}
-          maxLength={ROOM_SPOT_MAX}
-          placeholder="Room 302, back row"
-          autoComplete="off"
-          className={inputClass}
+        <PlacePicker
+          blocks={blocks}
+          recentSlugs={recentSlugs}
+          chosen={block}
+          roomSpot={values.roomSpot}
+          onPick={(b, spot) => onChange({ blockId: b?.id ?? null, ...(spot !== undefined ? { roomSpot: spot } : {}) })}
+          onSpot={(roomSpot) => onChange({ roomSpot })}
         />
       </Section>
 
-      <Section title="What is it?">
-        <div role="radiogroup" aria-label="Category" className="mt-2 flex flex-wrap gap-2">
-          {categories.map((c) => (
-            <Chip
-              key={c.id}
-              name="category"
-              checked={c.id === values.categoryId}
-              onChange={() => onChange({ categoryId: c.id })}
-            >
-              <CategoryIcon icon={c.icon} className="size-4" />
-              {c.name}
-            </Chip>
-          ))}
+      <div className="mt-6">
+        <label htmlFor="item-name" className="block font-display text-h3 font-bold text-ink">
+          What is it?
+        </label>
+        <input
+          id="item-name"
+          value={values.itemName}
+          onChange={(e) => {
+            const itemName = e.target.value;
+            if (values.categoryPicked) return onChange({ itemName });
+            const slug = itemName.trim() ? (guessCategorySlug(itemName) ?? "other") : null;
+            onChange({ itemName, categoryId: categories.find((c) => c.slug === slug)?.id ?? null });
+          }}
+          maxLength={ITEM_NAME_MAX}
+          placeholder="Water bottle, charger, jacket…"
+          autoComplete="off"
+          className={inputClass}
+        />
+        <div className="-mx-side mt-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div role="radiogroup" aria-label="Category" className="flex w-max gap-2 px-side py-1">
+            {categories
+              .filter((c) => c.slug !== "other" || c.id === values.categoryId)
+              .map((c) => (
+                <Chip
+                  key={c.id}
+                  name="category"
+                  checked={c.id === values.categoryId}
+                  onChange={() => onChange({ categoryId: c.id, categoryPicked: true })}
+                >
+                  {c.name}
+                </Chip>
+              ))}
+          </div>
         </div>
+        {!idCard && <p className="mt-1 text-small text-stone">Keep it short. Leave out details only the owner would know.</p>}
         {category?.is_valuable && (
           <div className="mt-3 flex gap-2 rounded-card bg-teal p-3 text-small text-white" role="note">
             <Info className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -238,7 +380,7 @@ export function DetailsStep({
             <span>{lookingHint}</span>
           </p>
         )}
-      </Section>
+      </div>
 
       <Section title="What did you do with it?">
         <div role="radiogroup" aria-label="What did you do with it?" className="mt-2 flex flex-col gap-2">

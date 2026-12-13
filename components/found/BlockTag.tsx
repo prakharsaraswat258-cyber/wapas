@@ -12,7 +12,7 @@ export function BlockTag({ name, size = "md", className = "" }: { name: string; 
     >
       {/* The tag's string hole. */}
       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-pill bg-ink/70" />
-      {name}
+      <span className="min-w-0 truncate">{name}</span>
     </span>
   );
 }

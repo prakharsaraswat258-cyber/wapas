@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { INDEPENDENCE_LINE } from "@/components/shell/MoreLinks";
 import { TextPage, TextSection } from "@/components/shell/TextPage";
 
 export const metadata: Metadata = {
@@ -18,10 +19,8 @@ export default function Page() {
       </TextSection>
       <TextSection title="Who made it">
         <p>Wapas is an independent project by Prakhar, a student at LPU, Phagwara.</p>
-        <p>
-          It is not run by the university. It is not affiliated with or endorsed by Lovely Professional
-          University.
-        </p>
+        <p>It is not run by the university.</p>
+        <p>{INDEPENDENCE_LINE}</p>
       </TextSection>
       <TextSection title="What it keeps">
         <p>

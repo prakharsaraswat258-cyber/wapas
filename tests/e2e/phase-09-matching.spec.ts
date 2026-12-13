@@ -78,6 +78,7 @@ test('a lost report is matched by a post in the next block, and its description 
   const ownerPage = await personPage(browser, owner)
   await ownerPage.goto('/lost/new')
   await ownerPage.getByRole('radio', { name: 'Water bottle', exact: true }).check()
+  await ownerPage.getByLabel('Find a block or place').fill('34')
   await ownerPage.getByRole('checkbox', { name: 'Block 34', exact: true }).check()
   await ownerPage.getByRole('radio', { name: 'Today', exact: true }).check()
   await ownerPage.getByRole('button', { name: "See what's been found" }).click()
@@ -104,6 +105,7 @@ test('a lost report is matched by a post in the next block, and its description 
   const shutter = finderPage.getByRole('button', { name: 'Take photo' })
   await expect(shutter).toBeEnabled(FIRST_COMPILE)
   await shutter.click()
+  await finderPage.getByLabel('Block number or place').fill('33')
   await finderPage.getByRole('radio', { name: 'Block 33', exact: true }).check()
   await finderPage.getByRole('radio', { name: 'Water bottle', exact: true }).check()
   const n = before + 1
