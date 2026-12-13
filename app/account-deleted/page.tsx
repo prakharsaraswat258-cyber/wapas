@@ -13,7 +13,7 @@ export default function Page() {
       </p>
       <Link
         href="/"
-        className="mt-6 inline-flex min-h-11 items-center rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal"
+        className="mt-6 inline-flex min-h-11 items-center btn-secondary"
       >
         See found items
       </Link>

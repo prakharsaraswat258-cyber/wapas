@@ -16,6 +16,11 @@ Built from the brand board in `docs/brand-dna.md` (section 06). Personality: **q
 | `white` | `#FFFFFF` | Cards, sheets, inputs |
 | `alert` | `#B3261E` | Errors, report actions, "theft? go to security" note |
 | `line` | `#E3E1D9` | Borders and dividers |
+| `teal-deep` | `#0A453E` | Pressed and hover state of teal fills |
+| `teal-soft` | `#E4EFEB` | Tint behind active nav items, status pills, icon circles, hover on secondary buttons. Teal text sits on it |
+| `lime-deep` | `#B6E02F` | Hover state of the lime action. Still fill only |
+| `paper-deep` | `#EEECE4` | Image and skeleton placeholders, footer band |
+| `alert-soft` | `#FBECEA` | Panel behind the "stolen? go to security" note |
 
 Checked contrast (WCAG): ink on paper 15.5 · teal on paper 7.1 · stone on paper 5.2 · ink on lime 12.8 · white on teal 7.6 · **lime on paper 1.2 (fails, so lime is never text)**.
 
@@ -36,9 +41,9 @@ Load both from Google Fonts with the framework's font loader (self-hosted at bui
 ## Shape and spacing
 
 - Spacing scale: 4, 8, 12, 16, 24, 32, 48 px. Screen side padding 16 px.
-- Radius: 12 px cards and sheets, 999 px chips and the main button.
+- Radius: 16 px cards and sheets (`rounded-card`), 10 px inner pieces like thumbnails and skeleton bones (`rounded-inner`), 999 px chips and the main button.
 - Touch targets at least 44 × 44 px. Chips at least 40 px tall.
-- Flat: no gradients, a single soft shadow for sheets only.
+- Flat: no gradients. Shadows only for things that float or respond: sheets, the bottom bar's lime button (`shadow-fab`), and a soft lift on cards when hovered with a mouse (`shadow-lift`). Resting cards stay flat.
 
 ## Components
 
@@ -82,3 +87,12 @@ Concept: a luggage tag whose string hole is a curved back-arrow, in teal, next t
 - **Step 1:** a 4:5 ink viewfinder with rounded corners, a lime shutter in an ink ring (centre), "Use gallery" left, "Keep last" right on a retake, "It's an ID card" link below. Camera blocked: lime "Take a photo" and outline "Choose from gallery" inside the viewfinder.
 - **Step 2:** photo thumbnail with the lime block tag, then chips (block, category with icons; selected = teal fill), "What did you do with it?" as three bordered rows with icon circles, the hidden detail in a white card with dashed suggestion chips. The lime Post pill sticks above the bottom bar, grey when disabled, with a "Still needed: …" line.
 - **Valuable nudge:** solid teal box, white text, naming the desk and hours.
+
+**Redesign, Dec 2026** (branch `redesign/ui-ux-overhaul`). Keeps Direction A and every brand rule; adds a desktop layout, tints and motion.
+
+- **Desktop shell:** from 1024 px the bottom bar hides and the sticky header carries the nav (Found items, Lost something?, Desks, How it works), the bell, Me and the lime "I found something". Below 1024 px nothing moves. Pages stay in a 36 rem reading column unless their root has `data-wide` (home, item page, desks index).
+- **Home:** a short hero ("Found it? Return it in a minute.") with two big entry tiles, Found (teal) and Lost (white), because the survey shows people arrive with one of two jobs. Feed is a 2-column card grid from 640 px with a result count and a "Clear filters" link; a sticky side column on desktop holds Looking for, the hand-in desk card and the three return steps.
+- **Item page:** two columns on desktop (photo sticky on the left), facts as pills, "Where it is now" as its own card, the theft note on `alert-soft`.
+- **Filters:** chips carry category icons; on phones the row fades at its edge so people see it scrolls.
+- **Motion and speed:** a thin teal progress bar after 150 ms on any in-app link; tabs pulse while their page loads; photos fade in over a `paper-deep` placeholder; skeletons slide out and content slides in with React view transitions. All of it is off under reduced motion.
+

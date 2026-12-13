@@ -33,7 +33,7 @@ export default async function ReturnersPage() {
           <p className="text-stone">No returners yet this month. Found something? Post it in a minute.</p>
           <Link
             href="/found/new"
-            className="inline-flex min-h-11 items-center gap-2 self-start rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal"
+            className="inline-flex min-h-11 items-center gap-2 self-start btn-secondary"
           >
             <Plus className="size-5" strokeWidth={2.25} aria-hidden="true" />
             Post a found item
@@ -53,7 +53,7 @@ export default async function ReturnersPage() {
       <p className="mt-8 text-small text-stone">
         Only people who chose to be listed show here, by first name. Want to be on it? Turn on &quot;Show me on the
         Returners list&quot; in{" "}
-        <Link href="/me/settings" className="text-teal underline underline-offset-4">
+        <Link href="/me/settings" className="link">
           Settings
         </Link>
         .

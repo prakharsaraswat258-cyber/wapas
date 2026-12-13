@@ -106,7 +106,7 @@ export function ReportSheet({
             <button
               type="button"
               onClick={onClose}
-              className="flex min-h-12 w-full items-center justify-center rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal"
+              className="flex min-h-12 w-full items-center justify-center btn-secondary"
             >
               Done
             </button>

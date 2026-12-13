@@ -16,7 +16,7 @@ export default function Page() {
       <TextSection title="Meet in public, or use a desk">
         <p>
           Meet on campus, in daytime, somewhere busy. Or hand the item to a{" "}
-          <Link href="/desks" className="text-teal underline underline-offset-4">
+          <Link href="/desks" className="link">
             listed desk
           </Link>{" "}
           and let the owner collect it there.

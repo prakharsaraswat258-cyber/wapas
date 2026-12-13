@@ -15,7 +15,7 @@ export default async function Page() {
         {email ? (
           <>
             If you think this is a mistake, email{" "}
-            <a href={`mailto:${email}`} className="font-bold text-teal underline underline-offset-4">
+            <a href={`mailto:${email}`} className="font-bold link">
               {email}
             </a>
             .

@@ -50,7 +50,7 @@ export function InboxBell() {
     <Link
       href="/me/inbox"
       aria-label={unread ? "Inbox, new updates" : "Inbox"}
-      className="relative -mr-2 flex size-11 items-center justify-center rounded-pill text-teal"
+      className="relative -mr-2 flex size-11 items-center justify-center rounded-pill text-teal transition-colors hover:bg-teal-soft lg:mr-0"
     >
       <Bell className="size-6" strokeWidth={1.75} aria-hidden="true" />
       {unread && (

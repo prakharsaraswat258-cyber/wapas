@@ -29,7 +29,7 @@ export function SignInHarness() {
       <button
         type="button"
         onClick={() => void requireAccount({ reason: "to save this note", draft: note })}
-        className="mt-4 inline-flex min-h-11 items-center rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal"
+        className="mt-4 inline-flex min-h-11 items-center btn-secondary"
       >
         Save note
       </button>

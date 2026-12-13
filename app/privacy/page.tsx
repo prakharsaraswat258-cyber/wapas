@@ -100,7 +100,7 @@ export default function Page() {
         <p>
           Contact the grievance officer. Complaints are acknowledged within 24 hours and resolved within 15 days. See also
           the{" "}
-          <Link href="/terms" className="text-teal underline underline-offset-4">
+          <Link href="/terms" className="link">
             Terms
           </Link>
           .

@@ -37,7 +37,7 @@ export default function Page() {
         <p>
           Take reasonable care of it while you have it. Give it back only to its owner (after they answer your question)
           or hand it to a{" "}
-          <Link href="/desks" className="text-teal underline underline-offset-4">
+          <Link href="/desks" className="link">
             listed desk
           </Link>
           . Under Indian law, a person who finds goods and takes them into their care has the same duty as someone
@@ -87,7 +87,7 @@ export default function Page() {
       <TextSection title="Your account">
         <p>
           You can delete your account at any time in Me → Settings. See{" "}
-          <Link href="/privacy" className="text-teal underline underline-offset-4">
+          <Link href="/privacy" className="link">
             Privacy
           </Link>{" "}
           for what that removes.

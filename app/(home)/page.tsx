@@ -9,12 +9,15 @@ import { OlderPosts } from "@/components/found/OlderPosts";
 import { PostItLink } from "@/components/found/PostItLink";
 import { LookingForStrip } from "@/components/lost/LookingForStrip";
 import { TellMeLink } from "@/components/lost/TellMeLink";
-import { CardListSkeleton, SkeletonRegion } from "@/components/shell/Skeleton";
+import { HandInCard, HowItWorksCard } from "@/components/home/HomeAside";
+import { HomeHero } from "@/components/home/HomeHero";
+import { CardGridSkeleton, SkeletonRegion } from "@/components/shell/Skeleton";
 import { getOlderPosts, getRecentFeed, getReferenceData, type Block, type Category, type Desk } from "@/lib/found/data";
 import { getLookingFor } from "@/lib/lost/data";
 import { getReturnCount } from "@/lib/returns/data";
 import { returnCountLine } from "@/lib/returns/rules";
-import { CircleCheck } from "lucide-react";
+import { SearchX, X } from "lucide-react";
+import { ViewTransition } from "react";
 
 function param(value: string | string[] | undefined) {
   return typeof value === "string" ? value : undefined;
@@ -62,39 +65,58 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     },
     ...categories.map((c) => ({
       label: c.name,
+      icon: c.icon,
       href: feedHref({ block: block?.slug, category: c.slug }),
       selected: c.id === category?.id,
     })),
   ];
 
   return (
-    <section className="px-side pt-4 pb-10">
-      {/* Promise 5: owner-confirmed returns only, the real number, no line at all for 0. */}
-      {countLine && (
-        <p data-testid="return-count" className="mb-2 flex items-center gap-2 font-bold text-teal">
-          <CircleCheck className="size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          {countLine}
-        </p>
-      )}
-      <p className="text-stone">Found something on campus? Post it in a minute. Lost something? Look here first.</p>
-      <LookingForStrip rows={lookingFor} blocks={blocks} categories={categories} now={now} />
+    <div data-wide className="px-side pt-5 pb-10 lg:px-8 lg:pt-12">
+      <HomeHero countLine={countLine} />
 
-      <div className="mt-4 flex flex-col gap-2">
-        <ChipRow label="Filter by block" chips={blockChips} />
-        <ChipRow label="Filter by category" chips={categoryChips} />
+      <div className="mt-6 lg:mt-12 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
+        <section aria-label="Found on campus" className="min-w-0">
+          {/* Phones: who's looking for what, before the feed. Desktop: in the side column. */}
+          <div className="lg:hidden">
+            <LookingForStrip rows={lookingFor} blocks={blocks} categories={categories} now={now} />
+          </div>
+
+          <div className="mt-4 flex flex-col gap-2 lg:mt-0 lg:gap-3">
+            <ChipRow label="Filter by block" chips={blockChips} />
+            <ChipRow label="Filter by category" chips={categoryChips} />
+          </div>
+
+          <Suspense
+            key={`${block?.id ?? ""}|${category?.id ?? ""}`}
+            fallback={
+              <ViewTransition exit="slide-down" default="none">
+                <FeedSkeleton />
+              </ViewTransition>
+            }
+          >
+            <ViewTransition enter="slide-up" default="none">
+              <Feed block={block} category={category} blocks={blocks} categories={categories} desks={desks} now={now} />
+            </ViewTransition>
+          </Suspense>
+        </section>
+
+        <aside aria-label="More" className="mt-10 flex flex-col gap-4 lg:sticky lg:top-24 lg:mt-0 lg:self-start">
+          <div className="hidden lg:block">
+            <LookingForStrip rows={lookingFor} blocks={blocks} categories={categories} now={now} />
+          </div>
+          <HandInCard />
+          <HowItWorksCard />
+        </aside>
       </div>
-
-      <Suspense key={`${block?.id ?? ""}|${category?.id ?? ""}`} fallback={<FeedSkeleton />}>
-        <Feed block={block} category={category} blocks={blocks} categories={categories} desks={desks} now={now} />
-      </Suspense>
-    </section>
+    </div>
   );
 }
 
 function FeedSkeleton() {
   return (
-    <SkeletonRegion label="Loading found items" className="mt-4">
-      <CardListSkeleton />
+    <SkeletonRegion label="Loading found items" className="mt-5">
+      <CardGridSkeleton />
     </SkeletonRegion>
   );
 }
@@ -136,7 +158,8 @@ async function Feed({
         {category ? category.name : "Found items"}
         {block ? ` in ${block.name}` : ""}, last 7 days
       </h1>
-      <ul aria-label="Found items" className="mt-4 flex flex-col gap-4">
+      <FeedSummary count={visible.length} block={block} category={category} />
+      <ul aria-label="Found items" className="mt-3 grid gap-4 sm:grid-cols-2">
         {visible.map((post, i) => (
           <li key={post.short_id}>
             <FoundCard
@@ -145,16 +168,16 @@ async function Feed({
               category={categoryById.get(post.category_id)!}
               desk={post.desk_id ? (deskById.get(post.desk_id) ?? null) : null}
               now={now}
-              priority={i < 2}
+              priority={i < 4}
             />
           </li>
         ))}
       </ul>
       <OlderPosts posts={older} blocks={blockById} categories={categoryById} desks={deskById} now={now} />
       {block && (
-        <p className="mt-4 text-small text-stone">
+        <p className="mt-6 text-small text-stone">
           Desks for {block.name} are on{" "}
-          <Link href={`/desks/${block.slug}`} className="text-teal underline underline-offset-4">
+          <Link href={`/desks/${block.slug}`} className="link">
             its desk page
           </Link>
           .
@@ -163,6 +186,9 @@ async function Feed({
     </>
   ) : (
     <div className="mt-6 flex flex-col gap-4">
+      <span className="flex size-12 items-center justify-center rounded-pill bg-paper-deep text-stone">
+        <SearchX className="size-6" strokeWidth={1.75} aria-hidden="true" />
+      </span>
       <h1 className="font-display text-h2 font-bold text-ink">
         {block || category
           ? `No ${emptyWhat}${block ? ` in ${block.name}` : ""} in the last 7 days.`
@@ -197,6 +223,35 @@ async function Feed({
         </>
       )}
       <PostItLink />
+    </div>
+  );
+}
+
+/** Baymard: say what the list is showing, how many, and give one tap to clear the filters. */
+function FeedSummary({ count, block, category }: { count: number; block?: Block; category?: Category }) {
+  const filtered = Boolean(block || category);
+  return (
+    <div className="mt-5 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <p className="text-small text-stone">
+        <span className="font-bold text-ink">{count}</span> found in the last 7 days
+        {filtered && (
+          <>
+            {" "}
+            · {category ? category.name : "everything"}
+            {block ? ` in ${block.name}` : ""}
+          </>
+        )}
+      </p>
+      {filtered && (
+        <Link
+          href="/"
+          scroll={false}
+          className="inline-flex min-h-11 items-center gap-1 rounded-pill px-2 text-small font-bold text-teal transition-colors hover:bg-teal-soft"
+        >
+          <X className="size-4" strokeWidth={2} aria-hidden="true" />
+          Clear filters
+        </Link>
+      )}
     </div>
   );
 }

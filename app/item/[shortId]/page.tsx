@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache, Suspense } from "react";
-import { Clock, EyeOff, MapPin, SearchCheck, Share2 } from "lucide-react";
+import { cache, Suspense, ViewTransition } from "react";
+import { ArrowLeft, Clock, EyeOff, MapPin, Navigation, SearchCheck, Share2, ShieldAlert } from "lucide-react";
 import { BlockTag } from "@/components/found/BlockTag";
 import { CategoryIcon } from "@/components/found/CategoryIcon";
 import { DeskCard } from "@/components/found/DeskCard";
@@ -91,8 +91,16 @@ export default async function ItemPage(props: PageProps<"/item/[shortId]">) {
     notFound();
   }
   return (
-    <Suspense fallback={<ItemSkeleton />}>
-      <ItemBody {...props} />
+    <Suspense
+      fallback={
+        <ViewTransition exit="slide-down" default="none">
+          <ItemSkeleton />
+        </ViewTransition>
+      }
+    >
+      <ViewTransition enter="slide-up" default="none">
+        <ItemBody {...props} />
+      </ViewTransition>
     </Suspense>
   );
 }
@@ -136,16 +144,16 @@ async function ItemBody({ params }: PageProps<"/item/[shortId]">) {
         <p className="mt-6 text-h3 text-ink">{closedText[state]}</p>
         <div className="mt-6 flex flex-col gap-3">
           {state === "claimed" && (
-            <Link href={`/item/${post.short_id}/claim`} className="text-teal underline underline-offset-4">
+            <Link href={`/item/${post.short_id}/claim`} className="link">
               Claimed it? See your claim
             </Link>
           )}
           {state === "closed" && (
-            <Link href={deskPage} className="text-teal underline underline-offset-4">
+            <Link href={deskPage} className="link">
               Desks in {block.name}
             </Link>
           )}
-          <Link href="/" className="text-teal underline underline-offset-4">
+          <Link href="/" className="link">
             See what else has been found
           </Link>
           {report}
@@ -159,104 +167,125 @@ async function ItemBody({ params }: PageProps<"/item/[shortId]">) {
   const alt = `${category.name} found in ${block.name}`;
 
   return (
-    <article className="pb-10">
-      {isIdCard ? (
-        <div className="flex aspect-[4/3] flex-col items-center justify-center gap-2 bg-line text-stone">
-          <EyeOff className="size-10" strokeWidth={1.75} aria-hidden="true" />
-          <p className="text-small">Photo hidden to protect the owner</p>
-        </div>
-      ) : (
-        <PostPhoto
-          src={photo}
-          alt={alt}
-          icon={category.icon}
-          sizes="(max-width: 480px) 100vw, 480px"
-          priority
+    <article data-wide className="pb-10 lg:px-8 lg:pt-6">
+      <div className="mx-auto w-full max-w-[1040px]">
+        <Link
+          href="/"
+          className="mb-4 hidden min-h-11 items-center gap-1.5 rounded-pill pr-3 text-small font-bold text-stone transition-colors hover:text-teal lg:inline-flex"
         >
-          <BlockTag name={block.name} size="lg" className="absolute bottom-4 left-0" />
-        </PostPhoto>
-      )}
+          <ArrowLeft className="size-4" strokeWidth={2} aria-hidden="true" />
+          All found items
+        </Link>
+        <div className="lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
+          <div className="lg:sticky lg:top-24 lg:overflow-hidden lg:rounded-card lg:border lg:border-line">
+            {isIdCard ? (
+              <div className="flex aspect-[4/3] flex-col items-center justify-center gap-2 bg-paper-deep text-stone">
+                <EyeOff className="size-10" strokeWidth={1.75} aria-hidden="true" />
+                <p className="text-small">Photo hidden to protect the owner</p>
+              </div>
+            ) : (
+              <PostPhoto
+                src={photo}
+                alt={alt}
+                icon={category.icon}
+                sizes="(max-width: 1024px) 100vw, 560px"
+                priority
+              >
+                <BlockTag name={block.name} size="lg" className="absolute bottom-4 left-0" />
+              </PostPhoto>
+            )}
+          </div>
 
-      <div className="px-side pt-5">
-        {isIdCard && <BlockTag name={block.name} className="mb-3" />}
-        <h1 className="font-display text-h1 font-bold text-ink">{title}</h1>
-        <ul className="mt-2 flex flex-col gap-1 text-ink">
-          <li className="flex gap-2">
-            <MapPin className="mt-0.5 size-5 shrink-0 text-teal" strokeWidth={1.75} aria-hidden="true" />
-            <span>
-              {block.name}
-              {post.room_spot ? `, ${post.room_spot}` : ""}
-            </span>
-          </li>
-          <li className="flex gap-2">
-            <Clock className="mt-0.5 size-5 shrink-0 text-teal" strokeWidth={1.75} aria-hidden="true" />
-            <span>Found {timeAgo(post.found_at, now)}</span>
-          </li>
-          {isIdCard && post.id_initial && <li className="pl-7">Name starts with {post.id_initial}</li>}
-        </ul>
-
-        <section aria-labelledby="where-now" className="mt-6">
-          <h2 id="where-now" className="font-display text-h3 font-bold text-ink">
-            Where it is now
-          </h2>
-          {post.status === "at_desk" && desk && (
-            <div className="mt-2 flex flex-col gap-3">
-              <p className="text-ink">At {desk.name}. Bring your ID.</p>
-              <DeskCard desk={desk} />
-              <Link href={deskPage} className="text-teal underline underline-offset-4">
-                All desks in {block.name}
-              </Link>
-            </div>
-          )}
-          {post.status === "at_desk" && !desk && (
-            <div className="mt-2 flex flex-col gap-3">
-              <p className="text-ink">At a desk in {block.name}.</p>
-              <Link href={deskPage} className="text-teal underline underline-offset-4">
-                See the desks in {block.name}
-              </Link>
-            </div>
-          )}
-          {post.status === "left_in_place" && (
-            <p className="mt-2 text-ink">
-              Left where found: {block.name}
-              {post.room_spot ? `, ${post.room_spot}` : ""}. It may have moved.
-            </p>
-          )}
-          {post.status === "with_finder" && (
-            <div className="mt-2 flex flex-col gap-3">
-              <p className="text-ink">With the finder.</p>
-              {viewer.isOwn ? (
-                <Link href={`/me/found/${post.short_id}`} className="text-teal underline underline-offset-4">
-                  This is your post. See its claims
-                </Link>
-              ) : viewer.liveClaim ? (
-                <Link href={`/item/${post.short_id}/claim`} className="text-teal underline underline-offset-4">
-                  You&apos;ve claimed this. See your claim
-                </Link>
-              ) : post.finder_unresponsive ? (
-                // C4b: claims timed out; point to the desks instead of a claim that would go unanswered.
-                <FinderNotResponding block={block} blocks={blocks} desks={desks} />
-              ) : (
-                <ClaimStartButton shortId={post.short_id} />
+          <div className="px-side pt-5 lg:px-0 lg:pt-0">
+            {isIdCard && <BlockTag name={block.name} className="mb-3" />}
+            <h1 className="font-display text-h1 font-bold text-ink lg:text-[40px] lg:leading-[44px]">{title}</h1>
+            <ul className="mt-3 flex flex-wrap gap-2 text-small text-ink">
+              <li className="inline-flex min-h-8 items-center gap-1.5 rounded-pill border border-line bg-white px-3">
+                <MapPin className="size-4 shrink-0 text-teal" strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  {block.name}
+                  {post.room_spot ? `, ${post.room_spot}` : ""}
+                </span>
+              </li>
+              <li className="inline-flex min-h-8 items-center gap-1.5 rounded-pill border border-line bg-white px-3">
+                <Clock className="size-4 shrink-0 text-teal" strokeWidth={1.75} aria-hidden="true" />
+                <span>Found {timeAgo(post.found_at, now)}</span>
+              </li>
+              {isIdCard && post.id_initial && (
+                <li className="inline-flex min-h-8 items-center rounded-pill border border-line bg-white px-3">
+                  Name starts with {post.id_initial}
+                </li>
               )}
-            </div>
-          )}
-        </section>
+            </ul>
 
-        <a
-          href={shareUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal"
-        >
-          <Share2 className="size-5" strokeWidth={1.75} aria-hidden="true" />
-          Share on WhatsApp
-        </a>
+            <section aria-labelledby="where-now" className="mt-6 rounded-card border border-line bg-white p-4 lg:p-5">
+              <h2 id="where-now" className="flex items-center gap-2 font-display text-h3 font-bold text-ink">
+                <span className="flex size-8 items-center justify-center rounded-pill bg-teal-soft text-teal">
+                  <Navigation className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                Where it is now
+              </h2>
+              {post.status === "at_desk" && desk && (
+                <div className="mt-3 flex flex-col gap-3">
+                  <p className="text-ink">At {desk.name}. Bring your ID.</p>
+                  <DeskCard desk={desk} />
+                  <Link href={deskPage} className="link">
+                    All desks in {block.name}
+                  </Link>
+                </div>
+              )}
+              {post.status === "at_desk" && !desk && (
+                <div className="mt-3 flex flex-col gap-3">
+                  <p className="text-ink">At a desk in {block.name}.</p>
+                  <Link href={deskPage} className="link">
+                    See the desks in {block.name}
+                  </Link>
+                </div>
+              )}
+              {post.status === "left_in_place" && (
+                <p className="mt-3 text-ink">
+                  Left where found: {block.name}
+                  {post.room_spot ? `, ${post.room_spot}` : ""}. It may have moved.
+                </p>
+              )}
+              {post.status === "with_finder" && (
+                <div className="mt-3 flex flex-col gap-3">
+                  <p className="text-ink">With the finder.</p>
+                  {viewer.isOwn ? (
+                    <Link href={`/me/found/${post.short_id}`} className="link">
+                      This is your post. See its claims
+                    </Link>
+                  ) : viewer.liveClaim ? (
+                    <Link href={`/item/${post.short_id}/claim`} className="link">
+                      You&apos;ve claimed this. See your claim
+                    </Link>
+                  ) : post.finder_unresponsive ? (
+                    // C4b: claims timed out; point to the desks instead of a claim that would go unanswered.
+                    <FinderNotResponding block={block} blocks={blocks} desks={desks} />
+                  ) : (
+                    <ClaimStartButton shortId={post.short_id} />
+                  )}
+                </div>
+              )}
+            </section>
 
-        <p className="mt-6 text-small text-alert">
-          Wapas is for lost items. If something was stolen, report it to campus security or the police.
-        </p>
-        {report && <div className="mt-4 border-t border-line pt-2">{report}</div>}
+            <a
+              href={shareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 btn-secondary"
+            >
+              <Share2 className="size-5" strokeWidth={1.75} aria-hidden="true" />
+              Share on WhatsApp
+            </a>
+
+            <p className="mt-6 flex gap-2 rounded-inner bg-alert-soft p-3 text-small text-ink">
+              <ShieldAlert className="mt-0.5 size-4 shrink-0 text-alert" strokeWidth={1.75} aria-hidden="true" />
+              <span>Wapas is for lost items. If something was stolen, report it to campus security or the police.</span>
+            </p>
+            {report && <div className="mt-4 border-t border-line pt-2">{report}</div>}
+          </div>
+        </div>
       </div>
     </article>
   );
@@ -271,7 +300,7 @@ function BeingChecked() {
       </span>
       <h1 className="mt-4 font-display text-h1 font-bold text-ink">This post is being checked.</h1>
       <p className="mt-2 text-ink">It&apos;s hidden for now while the founder takes a look.</p>
-      <Link href="/" className="mt-6 inline-flex min-h-11 items-center text-teal underline underline-offset-4">
+      <Link href="/" className="mt-6 inline-flex min-h-11 items-center link">
         See what else has been found
       </Link>
     </section>

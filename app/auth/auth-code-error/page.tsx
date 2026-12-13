@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: PageProps<"/auth/auth-code-
       </p>
       <Link
         href={back}
-        className="mt-6 inline-flex min-h-11 items-center rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal"
+        className="mt-6 inline-flex min-h-11 items-center btn-secondary"
       >
         Try again
       </Link>

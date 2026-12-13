@@ -65,7 +65,7 @@ function InstallRow() {
           onClick={() => {
             void offer.prompt().finally(clearInstallPrompt);
           }}
-          className="mt-2 inline-flex min-h-11 items-center rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal"
+          className="mt-2 inline-flex min-h-11 items-center btn-secondary"
         >
           Add to home screen
         </button>

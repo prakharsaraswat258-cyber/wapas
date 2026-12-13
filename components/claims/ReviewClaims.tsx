@@ -14,7 +14,7 @@ import { inputClass, quietLink, secondaryButton } from "./styles";
 const approveButton =
   "inline-flex min-h-11 flex-1 items-center justify-center rounded-pill bg-teal px-4 font-bold text-white disabled:opacity-60";
 const rejectButton =
-  "inline-flex min-h-11 flex-1 items-center justify-center rounded-pill border-[1.5px] border-teal bg-white px-4 font-bold text-teal disabled:opacity-60";
+  "inline-flex min-h-11 flex-1 items-center justify-center rounded-pill border-[1.5px] border-teal bg-white px-4 transition hover:bg-teal-soft active:scale-[0.98] font-bold text-teal disabled:opacity-60";
 
 /**
  * F-3 review (rules C1, C3). Open claims side by side: a swipe row on a phone,

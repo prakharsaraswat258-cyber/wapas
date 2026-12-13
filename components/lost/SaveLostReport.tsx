@@ -13,7 +13,7 @@ type Named = { id: string; name: string };
 type Step = "idle" | "describe" | "saving" | "saved" | "limit";
 
 const mainButton =
-  "flex min-h-13 w-full items-center justify-center gap-2 rounded-pill bg-lime px-5 font-display text-h3 font-bold text-ink disabled:bg-line disabled:text-stone";
+  "flex min-h-13 w-full items-center justify-center gap-2 btn-lime rounded-pill bg-lime px-5 font-display text-h3 font-bold text-ink disabled:bg-line disabled:text-stone";
 
 /**
  * O-1 step 3: nothing fits (or nothing yet) → "Tell me when it turns up".
@@ -191,7 +191,7 @@ export function SaveLostReport({
                   type="button"
                   disabled={closing !== null}
                   onClick={() => void closeOne(r.id)}
-                  className="inline-flex min-h-11 shrink-0 items-center rounded-pill border-[1.5px] border-teal px-4 text-small font-bold text-teal disabled:opacity-60"
+                  className="inline-flex min-h-11 shrink-0 items-center rounded-pill border-[1.5px] border-teal px-4 text-small transition hover:bg-teal-soft font-bold text-teal disabled:opacity-60"
                 >
                   {closing === r.id ? "Closing…" : "Close it"}
                 </button>

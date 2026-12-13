@@ -22,7 +22,7 @@ import { canAnswerFollowUp, canWithdraw, checkClaimLimits, standingOnItem } from
 import { nearestDesk } from "@/lib/desks";
 import { formatDate, timeAgo } from "@/lib/format/time";
 import { getPost, getReferenceData, isPostHidden, photoUrl, type Desk, type PublicPost } from "@/lib/found/data";
-import ItemSkeleton from "../skeleton";
+import ClaimSkeleton from "./skeleton";
 import { ID_CARD_SLUG } from "@/lib/found/present";
 import { isFinderSlowToReply, isOpen } from "@/lib/rules/time";
 import { getReturnForClaim } from "@/lib/returns/data";
@@ -43,7 +43,7 @@ export default async function ClaimPage(props: PageProps<"/item/[shortId]/claim"
     notFound();
   }
   return (
-    <Suspense fallback={<ItemSkeleton />}>
+    <Suspense fallback={<ClaimSkeleton />}>
       <ClaimBody {...props} />
     </Suspense>
   );
@@ -214,7 +214,7 @@ async function ClaimBody({ params }: PageProps<"/item/[shortId]/claim">) {
 
 function Shell({ shortId, children }: { shortId: string; children: React.ReactNode }) {
   return (
-    <article className="px-side pt-4 pb-12">
+    <article className="px-side pt-4 pb-12 lg:pt-8">
       <Link href={`/item/${shortId}`} className="-ml-2 inline-flex min-h-11 items-center gap-1.5 px-2 font-bold text-teal">
         <ArrowLeft className="size-5" strokeWidth={1.75} aria-hidden="true" />
         Item

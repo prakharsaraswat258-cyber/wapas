@@ -163,7 +163,7 @@ export function LostSearchForm({
       <button
         type="submit"
         disabled={!ready}
-        className="flex min-h-13 w-full items-center justify-center gap-2 rounded-pill bg-lime px-5 font-display text-h3 font-bold text-ink disabled:bg-line disabled:text-stone"
+        className="flex min-h-13 w-full items-center justify-center gap-2 btn-lime rounded-pill bg-lime px-5 font-display text-h3 font-bold text-ink disabled:bg-line disabled:text-stone"
       >
         <Search className="size-5" strokeWidth={2} aria-hidden="true" />
         See what&apos;s been found

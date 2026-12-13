@@ -24,7 +24,7 @@ import {
 const solidButton =
   "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-pill bg-teal px-4 font-bold text-white disabled:opacity-60";
 const outlineButton =
-  "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-pill border-[1.5px] border-teal bg-white px-4 font-bold text-teal disabled:opacity-60";
+  "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-pill border-[1.5px] border-teal bg-white px-4 transition hover:bg-teal-soft active:scale-[0.98] font-bold text-teal disabled:opacity-60";
 const card = "rounded-card border border-line bg-white p-4";
 
 type Props = {

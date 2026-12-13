@@ -26,7 +26,7 @@ export function SignInPrompt({
       <button
         type="button"
         onClick={() => void requireAccount({ reason, draft: null })}
-        className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal"
+        className="mt-6 inline-flex min-h-11 items-center gap-2 btn-secondary"
       >
         <LogIn className="size-5" strokeWidth={1.75} aria-hidden="true" />
         {finishing ? "Finish signing in" : "Sign in"}

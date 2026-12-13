@@ -93,7 +93,7 @@ export default async function Page({ searchParams }: PageProps<"/lost/new">) {
         )}
         <Link
           href={`/item/${post.short_id}/claim`}
-          className="inline-flex min-h-11 items-center gap-2 rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal"
+          className="inline-flex min-h-11 items-center gap-2 btn-secondary"
         >
           <Hand className="size-5" strokeWidth={1.75} aria-hidden="true" />
           This is mine
