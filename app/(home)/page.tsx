@@ -1,22 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { BlockDesks } from "@/components/found/BlockDesks";
-import { BlockTag } from "@/components/found/BlockTag";
 import { ChipRow } from "@/components/found/ChipRow";
-import { DeskCard } from "@/components/found/DeskCard";
 import { FoundCard } from "@/components/found/FoundCard";
 import { OlderPosts } from "@/components/found/OlderPosts";
-import { PostItLink } from "@/components/found/PostItLink";
-import { LookingForStrip } from "@/components/lost/LookingForStrip";
 import { TellMeLink } from "@/components/lost/TellMeLink";
-import { HandInCard, HowItWorksCard } from "@/components/home/HomeAside";
 import { HomeHero } from "@/components/home/HomeHero";
 import { CardGridSkeleton, SkeletonRegion } from "@/components/shell/Skeleton";
 import { getOlderPosts, getRecentFeed, getReferenceData, type Block, type Category, type Desk } from "@/lib/found/data";
-import { getLookingFor } from "@/lib/lost/data";
 import { getReturnCount } from "@/lib/returns/data";
 import { returnCountLine } from "@/lib/returns/rules";
-import { SearchX, X } from "lucide-react";
+import { Plus, SearchX, X } from "lucide-react";
 import { ViewTransition } from "react";
 
 function param(value: string | string[] | undefined) {
@@ -36,11 +30,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const now = new Date();
 
   // One stage for everything the top of the page needs; the feed streams in below.
-  const [{ blocks, categories, desks }, returnCount, lookingFor] = await Promise.all([
-    getReferenceData(),
-    getReturnCount(),
-    getLookingFor(),
-  ]);
+  const [{ blocks, categories, desks }, returnCount] = await Promise.all([getReferenceData(), getReturnCount()]);
   const block = blocks.find((b) => b.slug === param(params.block));
   const category = categories.find((c) => c.slug === param(params.category));
   const countLine = returnCountLine(returnCount ?? 0);
@@ -72,43 +62,28 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   ];
 
   return (
-    <div data-wide className="px-side pt-5 pb-10 lg:px-8 lg:pt-12">
+    <div data-wide className="px-side pt-5 pb-6 lg:px-8 lg:pt-10">
       <HomeHero countLine={countLine} />
 
-      <div className="mt-6 lg:mt-12 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
-        <section aria-label="Found on campus" className="min-w-0">
-          {/* Phones: who's looking for what, before the feed. Desktop: in the side column. */}
-          <div className="lg:hidden">
-            <LookingForStrip rows={lookingFor} blocks={blocks} categories={categories} now={now} />
-          </div>
+      <section aria-label="Found on campus" className="mt-5 min-w-0 lg:mt-8">
+        <div className="flex flex-col gap-2">
+          <ChipRow label="Filter by block" chips={blockChips} />
+          <ChipRow label="Filter by category" chips={categoryChips} />
+        </div>
 
-          <div className="mt-4 flex flex-col gap-2 lg:mt-0 lg:gap-3">
-            <ChipRow label="Filter by block" chips={blockChips} />
-            <ChipRow label="Filter by category" chips={categoryChips} />
-          </div>
-
-          <Suspense
-            key={`${block?.id ?? ""}|${category?.id ?? ""}`}
-            fallback={
-              <ViewTransition exit="slide-down" default="none">
-                <FeedSkeleton />
-              </ViewTransition>
-            }
-          >
-            <ViewTransition enter="slide-up" default="none">
-              <Feed block={block} category={category} blocks={blocks} categories={categories} desks={desks} now={now} />
+        <Suspense
+          key={`${block?.id ?? ""}|${category?.id ?? ""}`}
+          fallback={
+            <ViewTransition exit="slide-down" default="none">
+              <FeedSkeleton />
             </ViewTransition>
-          </Suspense>
-        </section>
-
-        <aside aria-label="More" className="mt-10 flex flex-col gap-4 lg:sticky lg:top-24 lg:mt-0 lg:self-start">
-          <div className="hidden lg:block">
-            <LookingForStrip rows={lookingFor} blocks={blocks} categories={categories} now={now} />
-          </div>
-          <HandInCard />
-          <HowItWorksCard />
-        </aside>
-      </div>
+          }
+        >
+          <ViewTransition enter="slide-up" default="none">
+            <Feed block={block} category={category} blocks={blocks} categories={categories} desks={desks} now={now} />
+          </ViewTransition>
+        </Suspense>
+      </section>
     </div>
   );
 }
@@ -159,7 +134,7 @@ async function Feed({
         {block ? ` in ${block.name}` : ""}, last 7 days
       </h1>
       <FeedSummary count={visible.length} block={block} category={category} />
-      <ul aria-label="Found items" className="mt-3 grid gap-4 sm:grid-cols-2">
+      <ul aria-label="Found items" className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((post, i) => (
           <li key={post.short_id}>
             <FoundCard
@@ -174,55 +149,42 @@ async function Feed({
         ))}
       </ul>
       <OlderPosts posts={older} blocks={blockById} categories={categoryById} desks={deskById} now={now} />
-      {block && (
-        <p className="mt-6 text-small text-stone">
-          Desks for {block.name} are on{" "}
-          <Link href={`/desks/${block.slug}`} className="link">
-            its desk page
-          </Link>
-          .
-        </p>
-      )}
     </>
   ) : (
-    <div className="mt-6 flex flex-col gap-4">
-      <span className="flex size-12 items-center justify-center rounded-pill bg-paper-deep text-stone">
-        <SearchX className="size-6" strokeWidth={1.75} aria-hidden="true" />
+    <div className="mt-6 flex flex-col items-start gap-3 rounded-card border border-line bg-white p-5">
+      <span className="flex size-11 items-center justify-center rounded-pill bg-paper-deep text-stone">
+        <SearchX className="size-5" strokeWidth={1.75} aria-hidden="true" />
       </span>
-      <h1 className="font-display text-h2 font-bold text-ink">
+      <h1 className="font-display text-h3 font-bold text-ink">
         {block || category
           ? `No ${emptyWhat}${block ? ` in ${block.name}` : ""} in the last 7 days.`
           : "Nothing posted in the last 7 days."}
       </h1>
-      <OlderPosts posts={older} blocks={blockById} categories={categoryById} desks={deskById} now={now} />
       {block ? (
         <>
-          <p className="text-stone">Lost something here? Lost items often end up at a desk.</p>
-          <BlockDesks block={block} blocks={blocks} desks={desks} />
+          <p className="text-stone">Lost something here? Try the desk.</p>
+          <div className="w-full">
+            <BlockDesks block={block} blocks={blocks} desks={desks} />
+          </div>
           <TellMeLink blockSlug={block.slug} categorySlug={category?.slug} />
         </>
       ) : (
-        <>
-          <p className="text-stone">Lost something? Lost items often end up at a desk:</p>
-          {/* Grouped by active block, so each desk says where it is. */}
-          {blocks.map((b) => {
-            const blockDesks = desks.filter((d) => d.block_id === b.id);
-            if (blockDesks.length === 0) return null;
-            return (
-              <div key={b.id} className="flex flex-col gap-3">
-                <h2>
-                  <BlockTag name={b.name} />
-                </h2>
-                {blockDesks.map((desk) => (
-                  <DeskCard key={desk.id} desk={desk} />
-                ))}
-              </div>
-            );
-          })}
-          {!desks.some((d) => blockById.has(d.block_id)) && <p className="text-stone">No listed desks yet.</p>}
-        </>
+        <p className="text-stone">Lost something? It may be waiting at a desk.</p>
       )}
-      <PostItLink />
+      <div className="flex flex-wrap gap-2">
+        {!block && (
+          <Link href="/desks" className="inline-flex min-h-11 items-center btn-secondary">
+            See desks
+          </Link>
+        )}
+        <Link href="/found/new" className="inline-flex min-h-11 items-center gap-2 btn-secondary">
+          <Plus className="size-5" strokeWidth={1.75} aria-hidden="true" />
+          Post a found item
+        </Link>
+      </div>
+      <div className="w-full">
+        <OlderPosts posts={older} blocks={blockById} categories={categoryById} desks={deskById} now={now} />
+      </div>
     </div>
   );
 }

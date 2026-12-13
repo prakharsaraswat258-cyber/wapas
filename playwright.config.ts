@@ -25,7 +25,8 @@ export default defineConfig({
     url: 'http://localhost:3000',
     reuseExistingServer: true,
     // Phase 08: emails stay in memory, and the tick may be given a fake time.
+    // The tests check the real sign-in sheet, so test mode is off here.
     // An already-running dev server needs these set itself.
-    env: { EMAIL_DRIVER: 'test', ALLOW_TICK_NOW: '1' },
+    env: { EMAIL_DRIVER: 'test', ALLOW_TICK_NOW: '1', NEXT_PUBLIC_WAPAS_TEST_MODE: 'off' },
   },
 })

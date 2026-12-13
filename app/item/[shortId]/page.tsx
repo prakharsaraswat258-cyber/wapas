@@ -279,8 +279,8 @@ async function ItemBody({ params }: PageProps<"/item/[shortId]">) {
               Share on WhatsApp
             </a>
 
-            <p className="mt-6 flex gap-2 rounded-inner bg-alert-soft p-3 text-small text-ink">
-              <ShieldAlert className="mt-0.5 size-4 shrink-0 text-alert" strokeWidth={1.75} aria-hidden="true" />
+            <p className="mt-6 flex gap-2 text-small text-stone">
+              <ShieldAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>Wapas is for lost items. If something was stolen, report it to campus security or the police.</span>
             </p>
             {report && <div className="mt-4 border-t border-line pt-2">{report}</div>}

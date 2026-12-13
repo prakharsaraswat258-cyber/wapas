@@ -6,6 +6,7 @@ import { BottomBar } from "@/components/shell/BottomBar";
 import { Footer } from "@/components/shell/Footer";
 import { Header } from "@/components/shell/Header";
 import { NavProgress } from "@/components/shell/NavProgress";
+import { TestModeStrip } from "@/components/shell/TestModeStrip";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <NavProgress />
         </Suspense>
         <div className="flex min-h-dvh w-full flex-col pb-[calc(var(--spacing-bar)+env(safe-area-inset-bottom))] print:min-h-0 print:pb-0">
+          <TestModeStrip />
           <Header />
           <main id="main" className="mx-auto w-full max-w-[1200px] flex-1">
             {children}
