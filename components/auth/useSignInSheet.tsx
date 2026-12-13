@@ -5,9 +5,16 @@ import { useRouter } from "next/navigation";
 import { isProfileComplete } from "@/lib/auth/profile";
 import { clearPending, savePending, takePending } from "@/lib/auth/pending";
 import { createClient } from "@/lib/supabase/client";
+import { TEST_MODE } from "@/lib/test-mode";
 import { SignInSheet, type SheetStep } from "./SignInSheet";
+import { ensureTestSession } from "./test-session";
 
 type Sheet<T> = { reason: string; draft: T; startStep: SheetStep; prefillName: string | null; key: number };
+
+async function profileDone(supabase: ReturnType<typeof createClient>, userId: string) {
+  const { data } = await supabase.from("profiles").select("first_name, age_ok_at").eq("id", userId).maybeSingle();
+  return isProfileComplete(data);
+}
 
 function currentPath() {
   return `${window.location.pathname}${window.location.search}`;
@@ -52,6 +59,12 @@ export function useSignInSheet<T = null>({
       userId = data?.claims?.sub;
     } catch {
       // Offline or a broken session: treat as signed out; the sheet explains any network problem.
+    }
+    // Test mode: no sign-in step at all. Falls through to the sheet if it can't.
+    if (TEST_MODE && (!userId || !(await profileDone(supabase, userId))) && (await ensureTestSession())) {
+      router.refresh();
+      callbacks.current.onResume(draft);
+      return;
     }
     if (userId) {
       const { data: profile } = await supabase

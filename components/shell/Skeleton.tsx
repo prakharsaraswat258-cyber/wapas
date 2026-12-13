@@ -45,12 +45,12 @@ export function CardSkeleton() {
   );
 }
 
-/** The feed as it lays out: one column on phones, two from 640 px. */
-export function CardGridSkeleton({ count = 4 }: { count?: number }) {
+/** The feed as it lays out: one column on phones, two from 640 px, three on desktop. */
+export function CardGridSkeleton({ count = 6 }: { count?: number }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className={i >= 2 ? "hidden sm:block" : undefined}>
+        <div key={i} className={i >= 4 ? "hidden lg:block" : i >= 2 ? "hidden sm:block" : undefined}>
           <CardSkeleton />
         </div>
       ))}

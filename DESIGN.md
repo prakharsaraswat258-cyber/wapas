@@ -52,7 +52,7 @@ Load both from Google Fonts with the framework's font loader (self-hosted at bui
 - **Chip (block, category):** white, `line` border; selected = teal fill, white text. Horizontal scroll row; recent blocks first.
 - **Item card:** photo (4:3, rounded top), lime tag label in a corner showing the block ("Block 34"), category, "2 h ago", status line ("With the finder" / "At Block 34 security post" / "Left where found"). ID cards: icon instead of photo + "Photo hidden to protect the owner".
 - **Bottom bar:** Found · **＋ I found something** (centre, larger lime circle) · Lost something? · Me. Bell (inbox) top right with unread dot.
-- **Footer:** How it works · Desks · Safety · Returners · About · Privacy · Terms, then the independence line in stone: "Made by an LPU student. Not affiliated with or endorsed by Lovely Professional University."
+- **Footer:** one wrapping row of plain links (How it works · Desks · Looking for · Safety · Returners · About · Privacy · Terms), then the independence line in stone: "Made by an LPU student. Not affiliated with or endorsed by Lovely Professional University."
 - **Empty state:** never a dead end. Show the block's desk and one action ("Tell me when something turns up" / "Post it in a minute").
 - **Timer line (F-2):** "Posted in **41 seconds**. Thank you, Aman." Big number in Bricolage.
 
@@ -91,7 +91,8 @@ Concept: a luggage tag whose string hole is a curved back-arrow, in teal, next t
 **Redesign, Dec 2026** (branch `redesign/ui-ux-overhaul`). Keeps Direction A and every brand rule; adds a desktop layout, tints and motion.
 
 - **Desktop shell:** from 1024 px the bottom bar hides and the sticky header carries the nav (Found items, Lost something?, Desks, How it works), the bell, Me and the lime "I found something". Below 1024 px nothing moves. Pages stay in a 36 rem reading column unless their root has `data-wide` (home, item page, desks index).
-- **Home:** a short hero ("Found it? Return it in a minute.") with two big entry tiles, Found (teal) and Lost (white), because the survey shows people arrive with one of two jobs. Feed is a 2-column card grid from 640 px with a result count and a "Clear filters" link; a sticky side column on desktop holds Looking for, the hand-in desk card and the three return steps.
+- **Home (simplified Dec 13):** only what someone needs to find their thing: the title "Found on campus", one line "Lost something? Check here first.", the real return count, the two filter rows and the items (1, 2 or 3 columns). Posting and "Lost something?" stay in the bottom bar and header, so the home page doesn't repeat them. An empty feed is one small card with "See desks" and "Post a found item", not a list of every desk.
+- **Test mode:** while `NEXT_PUBLIC_WAPAS_TEST_MODE` isn't `off`, a thin ink strip above the header says "Test mode: no sign-in needed. Items marked SAMPLE are made up." Demo photos carry a SAMPLE tag in the top-left corner.
 - **Item page:** two columns on desktop (photo sticky on the left), facts as pills, "Where it is now" as its own card, the theft note on `alert-soft`.
 - **Filters:** chips carry category icons; on phones the row fades at its edge so people see it scrolls.
 - **Motion and speed:** a thin teal progress bar after 150 ms on any in-app link; tabs pulse while their page loads; photos fade in over a `paper-deep` placeholder; skeletons slide out and content slides in with React view transitions. All of it is off under reduced motion.

@@ -11,6 +11,12 @@ const BG = `
   <rect width="400" height="300" fill="#e4e2dc"/>
   <rect y="214" width="400" height="86" fill="#d6d3cb"/>`;
 
+// Every demo photo says SAMPLE in its corner, so nobody mistakes a test item for
+// a real one in the feed, on the item page or in a chat.
+const SAMPLE_TAG = `
+  <rect x="12" y="12" width="84" height="26" rx="13" fill="#1d1d1b" opacity=".82"/>
+  <text x="54" y="30" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#ffffff">SAMPLE</text>`;
+
 const shadow = (cx: number, rx: number, cy = 240) =>
   `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="9" fill="#000" opacity=".13"/>`;
 
@@ -96,7 +102,7 @@ async function main() {
   mkdirSync("demo-photos", { recursive: true });
   const browser = await chromium.launch();
   for (const [name, art] of Object.entries(DEMO_PHOTOS)) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="100%" height="100%">${BG}${art}</svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="100%" height="100%">${BG}${art}${SAMPLE_TAG}</svg>`;
     for (const [suffix, width, height, quality] of [
       ["", 1600, 1200, 80],
       ["-thumb", 480, 360, 74],
