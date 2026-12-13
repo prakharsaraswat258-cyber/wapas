@@ -22,6 +22,15 @@
         "ALLOW_TICK_NOW": "1"
       },
       "port": 3000
+    },
+    {
+      "name": "wapas-prod-local",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "start"
+      ],
+      "port": 3000
     }
   ]
 }
