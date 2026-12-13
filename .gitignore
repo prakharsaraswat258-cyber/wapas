@@ -5,9 +5,17 @@
 .env.test
 .env*.local
 
-# Claude Code
-plans/.building
-.claude/settings.local.json
+# Local tool and planning files (kept on your machine, not in the repo)
+.claude/
+.agents/
+CLAUDE.md
+AGENTS.md
+plans/
+brand-dna/
+product-blueprint/
+docs/blueprint/
+docs/blueprint.md
+docs/brand-dna.md
 
 # Dependencies and build output
 node_modules/

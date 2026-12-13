@@ -1,6 +1,6 @@
 # Wapas design system (V1)
 
-Built from the brand board in `docs/brand-dna.md` (section 06). Personality: **quick, warm, practical. Not corporate, not cute.** Phone first. Light theme only in V1.
+Personality: **quick, warm, practical. Not corporate, not cute.** Phone first. Light theme only in V1.
 
 > The full visual direction (exact screen layouts) is still open. Phase 2 runs `design-shotgun` on the feed and item page, and phase 4 on the post form. When a direction is picked, record it at the bottom of this file under "Chosen direction" and keep the tokens below unless the founder changes them.
 
