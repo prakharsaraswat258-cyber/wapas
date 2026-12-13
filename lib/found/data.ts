@@ -94,7 +94,10 @@ async function loadReferenceData() {
  * Recent feed: open posts created in the last 7 days, or kept there by the
  * finder ("Keep it 7 more days"), newest first.
  */
-export async function getRecentFeed(now: Date, filters: { blockId?: string; categoryId?: string }) {
+/** The feed's filters. search: one database filter per search word (searchFilters). */
+export type FeedFilters = { blockId?: string; categoryId?: string; search?: string[] };
+
+export async function getRecentFeed(now: Date, filters: FeedFilters) {
   const supabase = await createClient();
   let query = supabase
     .from("public_found_posts")
@@ -106,6 +109,7 @@ export async function getRecentFeed(now: Date, filters: { blockId?: string; cate
     .limit(60);
   if (filters.blockId) query = query.eq("block_id", filters.blockId);
   if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
+  for (const f of filters.search ?? []) query = query.or(f);
   // Kept posts are older than 7 days, so they'd sort last and fall off a busy
   // feed: they're read on their own and shown after the newest ones.
   let kept = supabase
@@ -119,6 +123,7 @@ export async function getRecentFeed(now: Date, filters: { blockId?: string; cate
     .limit(20);
   if (filters.blockId) kept = kept.eq("block_id", filters.blockId);
   if (filters.categoryId) kept = kept.eq("category_id", filters.categoryId);
+  for (const f of filters.search ?? []) kept = kept.or(f);
   const [recent, keptRows] = await Promise.all([query, kept]);
   if (recent.error) throw recent.error;
   if (keptRows.error) throw keptRows.error;
@@ -130,11 +135,11 @@ export async function getRecentFeed(now: Date, filters: { blockId?: string; cate
 
 /**
  * D4: open posts that have left the recent feed (older than 7 days, up to the
- * 60-day close), newest first. Only for a block or category search: the home
- * feed without filters stays 7 days.
+ * 60-day close), newest first. Only for a block, category or word search: the
+ * home feed without filters stays 7 days.
  */
-export async function getOlderPosts(now: Date, filters: { blockId?: string; categoryId?: string }) {
-  if (!filters.blockId && !filters.categoryId) return [];
+export async function getOlderPosts(now: Date, filters: FeedFilters) {
+  if (!filters.blockId && !filters.categoryId && !filters.search?.length) return [];
   const supabase = await createClient();
   let query = supabase
     .from("public_found_posts")
@@ -146,6 +151,7 @@ export async function getOlderPosts(now: Date, filters: { blockId?: string; cate
     .limit(60);
   if (filters.blockId) query = query.eq("block_id", filters.blockId);
   if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
+  for (const f of filters.search ?? []) query = query.or(f);
   const { data, error } = await query;
   if (error) throw error;
   return (data as PublicPost[]).filter((p) => !isInRecentFeed(p, now));
