@@ -171,9 +171,10 @@ test('a 10-day-old post leaves the home feed but is found via Block 34, then clo
   if (error) throw error
   const link = (p: Page) => p.locator(`a[href="/item/${post.shortId}"]`)
 
+  // It leaves the 7-day list on the home page (it may still show under "Posted earlier").
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeAttached(FIRST_COMPILE)
-  await expect(link(page)).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Found items' }).locator(`a[href="/item/${post.shortId}"]`)).toHaveCount(0)
 
   await page.goto('/?block=block-34')
   const earlier = page.getByRole('list', { name: 'Posted earlier' })

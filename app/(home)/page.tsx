@@ -43,7 +43,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   // summary say the same thing.
   const q = words.join(" ");
 
-  const blockOptions = blocks.map((b) => ({ slug: b.slug, label: b.name, href: feedHref({ block: b.slug, category: category?.slug, q }) }));
+  const blockOptions = blocks.map((b) => ({
+    slug: b.slug,
+    label: b.name,
+    href: feedHref({ block: b.slug, category: category?.slug, q }),
+  }));
   const categoryChips = [
     {
       label: "Everything",
@@ -129,7 +133,8 @@ async function Feed({
   const filters = { blockId: block?.id, categoryId: category?.id, search };
   const [posts, older] = await Promise.all([
     getRecentFeed(now, filters),
-    // D4: a block, category or word search also shows open posts that left the 7-day feed.
+    // D4: open posts that left the 7-day feed still show, below the new ones.
+    // Without them a quiet week leaves the home page empty while items wait.
     getOlderPosts(now, filters),
   ]);
 
@@ -141,6 +146,23 @@ async function Feed({
   const emptyWhat = !category ? "found items" : category.slug === "other" ? "other items" : category.name.toLowerCase();
 
   const visible = posts.filter((p) => blockById.has(p.block_id) && categoryById.has(p.category_id));
+  const olderVisible = older.filter((p) => blockById.has(p.block_id) && categoryById.has(p.category_id));
+  const filtered = Boolean(block || category || q);
+
+  // A quiet week with nothing filtered: no "nothing here" card over a page of
+  // items still waiting for their owners, just those items.
+  if (visible.length === 0 && !filtered && olderVisible.length > 0) {
+    return (
+      <>
+        <h1 className="mt-5 font-display text-h3 font-bold text-ink">Still waiting for their owners</h1>
+        <p className="mt-1 text-small text-stone">
+          Nothing new in the last 7 days. These were found earlier and may have moved, so open one to see where it is
+          now.
+        </p>
+        <OlderPosts posts={olderVisible} blocks={blockById} categories={categoryById} desks={deskById} now={now} title="" />
+      </>
+    );
+  }
 
   return visible.length > 0 ? (
     <>
@@ -167,43 +189,43 @@ async function Feed({
       <OlderPosts posts={older} blocks={blockById} categories={categoryById} desks={deskById} now={now} />
     </>
   ) : (
-    <div className="mt-6 flex flex-col items-start gap-3 rounded-card border border-line bg-white p-5">
-      <span className="flex size-11 items-center justify-center rounded-pill bg-paper-deep text-stone">
-        <SearchX className="size-5" strokeWidth={1.75} aria-hidden="true" />
-      </span>
-      <h1 className="font-display text-h3 font-bold text-ink">
-        {q
-          ? `Nothing matches “${q}”${block ? ` in ${block.name}` : ""} in the last 7 days.`
-          : block || category
-            ? `No ${emptyWhat}${block ? ` in ${block.name}` : ""} in the last 7 days.`
-            : "Nothing posted in the last 7 days."}
-      </h1>
-      {block ? (
-        <>
-          <p className="text-stone">Lost something here? Try the desk.</p>
-          <div className="w-full">
-            <BlockDesks block={block} blocks={blocks} desks={desks} />
-          </div>
-          <TellMeLink blockSlug={block.slug} categorySlug={category?.slug} />
-        </>
-      ) : (
-        <p className="text-stone">Lost something? It may be waiting at a desk.</p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {!block && (
-          <Link href="/desks" className="inline-flex min-h-11 items-center btn-secondary">
-            See desks
-          </Link>
+    <>
+      <div className="mt-6 flex flex-col items-start gap-3 rounded-card border border-line bg-white p-5">
+        <span className="flex size-11 items-center justify-center rounded-pill bg-paper-deep text-stone">
+          <SearchX className="size-5" strokeWidth={1.75} aria-hidden="true" />
+        </span>
+        <h1 className="font-display text-h3 font-bold text-ink">
+          {q
+            ? `Nothing matches “${q}”${block ? ` in ${block.name}` : ""} in the last 7 days.`
+            : block || category
+              ? `No ${emptyWhat}${block ? ` in ${block.name}` : ""} in the last 7 days.`
+              : "Nothing posted in the last 7 days."}
+        </h1>
+        {block ? (
+          <>
+            <p className="text-stone">Lost something here? Try the desk.</p>
+            <div className="w-full">
+              <BlockDesks block={block} blocks={blocks} desks={desks} />
+            </div>
+            <TellMeLink blockSlug={block.slug} categorySlug={category?.slug} />
+          </>
+        ) : (
+          <p className="text-stone">Lost something? It may be waiting at a desk.</p>
         )}
-        <Link href="/found/new" className="inline-flex min-h-11 items-center gap-2 btn-secondary">
-          <Plus className="size-5" strokeWidth={1.75} aria-hidden="true" />
-          Post a found item
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {!block && (
+            <Link href="/desks" className="inline-flex min-h-11 items-center btn-secondary">
+              See desks
+            </Link>
+          )}
+          <Link href="/found/new" className="inline-flex min-h-11 items-center gap-2 btn-secondary">
+            <Plus className="size-5" strokeWidth={1.75} aria-hidden="true" />
+            Post a found item
+          </Link>
+        </div>
       </div>
-      <div className="w-full">
-        <OlderPosts posts={older} blocks={blockById} categories={categoryById} desks={deskById} now={now} />
-      </div>
-    </div>
+      <OlderPosts posts={older} blocks={blockById} categories={categoryById} desks={deskById} now={now} />
+    </>
   );
 }
 

@@ -15,6 +15,7 @@ export function PostPhoto({
   priority = false,
   className = "",
   imageClassName = "",
+  iconClassName = "size-14",
   children,
 }: {
   src: string | null;
@@ -24,6 +25,8 @@ export function PostPhoto({
   priority?: boolean;
   className?: string;
   imageClassName?: string;
+  /** The category icon's size while there's no photo. */
+  iconClassName?: string;
   children?: React.ReactNode;
 }) {
   const [failed, setFailed] = useState(false);
@@ -48,7 +51,7 @@ export function PostPhoto({
     <div className={`relative aspect-[4/3] overflow-hidden bg-paper-deep ${className}`}>
       {(!showPhoto || loaded === false) && (
         <div className="absolute inset-0 flex items-center justify-center text-stone/70">
-          <CategoryIcon icon={icon} className="size-14" />
+          <CategoryIcon icon={icon} className={iconClassName} />
         </div>
       )}
       {showPhoto && src && (
