@@ -77,16 +77,19 @@ test('a lost report is matched by a post in the next block, and its description 
   // --- O-1: the owner searches first, signed in only when saving. ---------------
   const ownerPage = await personPage(browser, owner)
   await ownerPage.goto('/lost/new')
-  await ownerPage.getByRole('radio', { name: 'Water bottle', exact: true }).check()
-  await ownerPage.getByLabel('Find a block or place').fill('34')
-  await ownerPage.getByRole('checkbox', { name: 'Block 34', exact: true }).check()
-  await ownerPage.getByRole('radio', { name: 'Today', exact: true }).check()
-  await ownerPage.getByRole('button', { name: "See what's been found" }).click()
+  // Results show straight away; one tap picks the item, one picks the place.
+  await expect(ownerPage.getByRole('list', { name: 'Found items' })).toBeVisible(FIRST_COMPILE)
+  await ownerPage.getByRole('navigation', { name: 'Filter by item' }).getByRole('link', { name: 'Water bottle' }).click()
   await expect(ownerPage).toHaveURL(/category=water-bottle/, FIRST_COMPILE)
-  await expect(ownerPage.getByRole('heading', { name: /Not one of these\?|Not here yet\./ })).toBeVisible(FIRST_COMPILE)
+  await ownerPage.getByLabel('Filter by place').selectOption({ label: 'Near Block 34' })
+  await expect(ownerPage).toHaveURL(/near=block-34/, FIRST_COMPILE)
+  await expect(ownerPage.getByRole('heading', { name: /Not one of these\?|Not here yet\?/ })).toBeVisible(FIRST_COMPILE)
   await ownerPage.getByRole('button', { name: 'Tell me when it turns up' }).click()
+  // What and where come filled in from the filters; "Today" is the default.
+  await expect(ownerPage.getByLabel('What did you lose?')).toHaveValue(/.+/)
+  await expect(ownerPage.getByRole('radio', { name: 'Today', exact: true })).toBeChecked()
   await ownerPage.getByLabel(/Anything only you'd know/).fill(SECRET)
-  await ownerPage.getByRole('button', { name: 'Save', exact: true }).click()
+  await ownerPage.getByRole('button', { name: 'Turn on alert', exact: true }).click()
   await expect(ownerPage.getByText("Saved. We'll tell you if a water bottle is posted near Block 34.")).toBeVisible(FIRST_COMPILE)
 
   // Me → Lost lists it, with the private text marked as private.

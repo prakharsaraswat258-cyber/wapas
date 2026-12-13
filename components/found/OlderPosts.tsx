@@ -13,7 +13,12 @@ export function OlderPosts({
   categories,
   desks,
   now,
+  title = "Posted earlier",
+  note = "Still open, but these may have moved since.",
 }: {
+  /** Leave empty when the page already says what these are. */
+  title?: string;
+  note?: string;
   posts: PublicPost[];
   blocks: Map<string, Block>;
   categories: Map<string, Category>;
@@ -23,12 +28,16 @@ export function OlderPosts({
   const visible = posts.filter((p) => blocks.has(p.block_id) && categories.has(p.category_id));
   if (visible.length === 0) return null;
   return (
-    <section aria-labelledby="older-heading" className="mt-8">
-      <h2 id="older-heading" className="font-display text-h3 font-bold text-ink">
-        Posted earlier
-      </h2>
-      <p className="mt-1 text-small text-stone">Still open, but these may have moved since.</p>
-      <ul aria-label="Posted earlier" className="mt-4 flex flex-col gap-4">
+    <section aria-labelledby={title ? "older-heading" : undefined} className={title ? "mt-8" : "mt-4"}>
+      {title && (
+        <>
+          <h2 id="older-heading" className="font-display text-h3 font-bold text-ink">
+            {title}
+          </h2>
+          <p className="mt-1 text-small text-stone">{note}</p>
+        </>
+      )}
+      <ul aria-label="Posted earlier" className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((post) => (
           <li key={post.short_id}>
             <FoundCard

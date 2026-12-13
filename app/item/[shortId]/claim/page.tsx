@@ -80,8 +80,10 @@ async function ClaimBody({ params }: PageProps<"/item/[shortId]/claim">) {
         {summary}
         <SignInPrompt
           title="Is it yours?"
-          message="Sign in to answer the finder's question. It takes a few seconds."
+          message="Answer one question from the finder to show it's yours."
           reason="to claim it"
+          action="Claim it"
+          inline
           finishing={Boolean(account)}
         />
       </Shell>
@@ -220,7 +222,7 @@ function Shell({ shortId, children }: { shortId: string; children: React.ReactNo
         Item
       </Link>
       {children}
-      <p className="mt-8 text-small text-alert">
+      <p className="mt-8 text-small text-stone">
         Wapas is for lost items. If something was stolen, report it to campus security or the police.
       </p>
     </article>

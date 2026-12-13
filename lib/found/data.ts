@@ -139,7 +139,6 @@ export async function getRecentFeed(now: Date, filters: FeedFilters) {
  * home feed without filters stays 7 days.
  */
 export async function getOlderPosts(now: Date, filters: FeedFilters) {
-  if (!filters.blockId && !filters.categoryId && !filters.search?.length) return [];
   const supabase = await createClient();
   let query = supabase
     .from("public_found_posts")
@@ -155,6 +154,26 @@ export async function getOlderPosts(now: Date, filters: FeedFilters) {
   const { data, error } = await query;
   if (error) throw error;
   return (data as PublicPost[]).filter((p) => !isInRecentFeed(p, now));
+}
+
+/**
+ * Every open post (any age, up to its close), newest first, optionally only in
+ * some blocks. "Lost something?" filters these on the server by category, so
+ * nothing open is ever hidden by a date window.
+ */
+export async function getOpenPosts(now: Date, filters: { blockIds?: string[] } = {}) {
+  const supabase = await createClient();
+  let query = supabase
+    .from("public_found_posts")
+    .select(POST_COLUMNS)
+    .in("status", [...OPEN_STATUSES])
+    .gt("closes_at", now.toISOString())
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (filters.blockIds?.length) query = query.in("block_id", filters.blockIds);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data as PublicPost[];
 }
 
 /** Every open post in a block (any age), newest first. */

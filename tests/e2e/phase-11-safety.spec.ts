@@ -138,7 +138,7 @@ test('three reports from three accounts hide a post from the feed and search, an
   ])
   const { shortId } = await postBottle(finder)
   const itemLink = `a[href="/item/${shortId}"]`
-  const searchUrl = `/lost/new?category=water-bottle&blocks=block-34&when=today`
+  const searchUrl = `/lost/new?category=water-bottle&near=block-34`
 
   await page.goto('/?block=block-34&category=water-bottle')
   await expect(page.locator(itemLink).first()).toBeVisible(FIRST_COMPILE)
