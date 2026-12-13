@@ -9,9 +9,10 @@ import { useSignInSheet } from "@/components/auth/useSignInSheet";
 import { nearestDesk } from "@/lib/desks";
 import type { Block, Desk, PostingCategory } from "@/lib/found/data";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/found/draft-store";
-import { getRecentBlocks, hasPostedBefore, markPosted, orderByRecent, rememberBlock } from "@/lib/found/local-prefs";
+import { getRecentBlocks, hasPostedBefore, markPosted, rememberBlock } from "@/lib/found/local-prefs";
 import { canPost, isIdCard, missingForPost, type Handover } from "@/lib/found/post-rules";
-import { shareTitle, whatsappShareUrl } from "@/lib/found/present";
+import { cleanItemName, guessCategorySlug } from "@/lib/found/item-name";
+import { itemTitle, shareTitle, whatsappShareUrl } from "@/lib/found/present";
 import { lookingHint, toldLine } from "@/lib/lost/present";
 import type { ProcessedPhoto } from "@/lib/photo/process";
 import {
@@ -45,7 +46,7 @@ type Posted = {
   status: Handover;
   deskName: string | null;
   blockName: string;
-  categoryName: string;
+  itemTitle: string;
   toldLine: string | null;
 };
 type Step = "starting" | "photo" | "details" | "posted";
@@ -54,6 +55,8 @@ const emptyDetails: DetailValues = {
   blockId: null,
   roomSpot: "",
   categoryId: null,
+  categoryPicked: false,
+  itemName: "",
   status: null,
   question: "",
   answer: "",
@@ -165,6 +168,8 @@ export function PostFlow({
       blockId: stored.blockId,
       roomSpot: stored.roomSpot,
       categoryId: stored.categoryId,
+      categoryPicked: stored.categoryPicked ?? false,
+      itemName: stored.itemName ?? "",
       status: stored.status,
       question: stored.question,
       answer: stored.answer,
@@ -206,6 +211,8 @@ export function PostFlow({
           blockId: v.blockId,
           roomSpot: v.roomSpot,
           categoryId: v.categoryId,
+          categoryPicked: v.categoryPicked,
+          itemName: v.itemName,
           status: v.status,
           question: v.question,
           answer: v.answer,
@@ -256,9 +263,9 @@ export function PostFlow({
   const idCardCategory = categories.find((c) => isIdCard(c.slug)) ?? null;
   const handoverDesk = block ? nearestDesk(block, blocks, desks) : null;
   const securityDesk = block ? nearestDesk(block, blocks, desks, "security") : null;
-  const orderedBlocks = useMemo(() => {
+  const recentSlugs = useMemo(() => {
     const pre = blocks.find((b) => b.id === preBlockId)?.slug;
-    return orderByRecent(blocks, pre ? [pre, ...recent.filter((s) => s !== pre)] : recent);
+    return pre ? [pre, ...recent.filter((s) => s !== pre)] : recent;
   }, [blocks, preBlockId, recent]);
 
   const fieldsFor = useCallback(
@@ -277,6 +284,8 @@ export function PostFlow({
         answer: v.answer,
         idInitial: v.idInitial,
         roomSpot: v.roomSpot,
+        blockSlug: b?.slug ?? null,
+        itemName: v.itemName,
       };
     },
     [blocks, categories, desks],
@@ -320,7 +329,12 @@ export function PostFlow({
 
   function onToggleIdCard() {
     if (!idCardCategory) return;
-    setDetails((d) => ({ ...d, categoryId: d.categoryId === idCardCategory.id ? null : idCardCategory.id }));
+    setDetails((d) => {
+      if (d.categoryId !== idCardCategory.id) return { ...d, categoryId: idCardCategory.id, categoryPicked: true };
+      // Off again: back to what the typed words say, if anything.
+      const slug = d.itemName.trim() ? (guessCategorySlug(d.itemName) ?? "other") : null;
+      return { ...d, categoryId: categories.find((c) => c.slug === slug)?.id ?? null, categoryPicked: false };
+    });
   }
 
   function onChange(patch: Partial<DetailValues>) {
@@ -408,6 +422,7 @@ export function PostFlow({
         categoryId: v.categoryId!,
         blockId: v.blockId!,
         roomSpot: v.roomSpot,
+        itemName: isIdCard(fields.categorySlug) ? "" : cleanItemName(v.itemName),
         status: fields.status!,
         deskId: fields.deskId,
         question: fields.status === "with_finder" ? v.question : "",
@@ -454,7 +469,10 @@ export function PostFlow({
         status: fields.status!,
         deskName: desk?.name ?? null,
         blockName: b.name,
-        categoryName: categories.find((c) => c.id === v.categoryId)?.name ?? "Item",
+        itemTitle: itemTitle(
+          { item_name: cleanItemName(v.itemName) || null },
+          categories.find((c) => c.id === v.categoryId) ?? { slug: "other", name: "Item" },
+        ),
         toldLine: toldLine(result.toldPeople, { slug: fields.categorySlug ?? "other" }),
       });
       setStep("posted");
@@ -481,7 +499,7 @@ export function PostFlow({
         deskName={posted.deskName}
         blockName={posted.blockName}
         shareUrl={whatsappShareUrl(
-          shareTitle({ name: posted.categoryName }, { name: posted.blockName }),
+          shareTitle(posted.itemTitle, { name: posted.blockName }),
           `${siteUrl}/item/${posted.shortId}`,
         )}
         itemPath={`/item/${posted.shortId}`}
@@ -528,7 +546,8 @@ export function PostFlow({
         <DetailsStep
           values={details}
           onChange={onChange}
-          blocks={orderedBlocks}
+          blocks={blocks}
+          recentSlugs={recentSlugs}
           categories={categories}
           handoverDesk={handoverDesk}
           securityDesk={securityDesk}

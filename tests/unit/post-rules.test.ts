@@ -81,9 +81,9 @@ describe("ID cards (rule PO2)", () => {
 
 test("hint lists what is missing", () => {
   expect(missingHint([])).toBe("");
-  expect(missingHint(["block"])).toBe("Still needed: the block.");
+  expect(missingHint(["block"])).toBe("Still needed: where you found it.");
   expect(missingHint(["block", "category", "status"])).toBe(
-    "Still needed: the block, what it is and what you did with it.",
+    "Still needed: where you found it, what it is and what you did with it.",
   );
 });
 

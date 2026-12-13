@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import { INDEPENDENCE_LINE } from "@/components/shell/Footer";
+import { INDEPENDENCE_LINE } from "@/components/shell/MoreLinks";
 import { getReferenceData } from "@/lib/found/data";
 import { siteUrl } from "@/lib/site";
 import "./poster.css";

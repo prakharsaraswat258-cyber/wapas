@@ -18,7 +18,9 @@ import { timeAgo } from "@/lib/format/time";
 import { getPost, getReferenceData, isPostHidden, photoUrl } from "@/lib/found/data";
 import {
   ID_CARD_SLUG,
+  itemTitle,
   pageState,
+  placeName,
   shareDescription,
   shareTitle,
   whatsappShareUrl,
@@ -59,7 +61,7 @@ export async function generateMetadata({ params }: PageProps<"/item/[shortId]">)
   const { post, block, category } = item;
   const now = new Date();
   const state = pageState(post, now);
-  const title = shareTitle(category, block);
+  const title = shareTitle(itemTitle(post, category), { name: placeName(post, block) });
   const description = state === "open" ? shareDescription(post, category.slug, now) : closedText[state];
   const url = `${await siteUrl()}/item/${post.short_id}`;
   // ID cards never get a preview image (rule PO2); closed posts show no photo either.
@@ -126,7 +128,9 @@ async function ItemBody({ params }: PageProps<"/item/[shortId]">) {
   const now = new Date();
   const state = pageState(post, now);
   const isIdCard = category.slug === ID_CARD_SLUG;
-  const title = isIdCard ? "ID card" : category.name;
+  const title = itemTitle(post, category);
+  const place = placeName(post, block);
+  const whereFound = place === block.name && post.room_spot ? `${block.name}, ${post.room_spot}` : place;
   const deskPage = `/desks/${block.slug}`;
 
   if (state !== "open") {
@@ -138,7 +142,7 @@ async function ItemBody({ params }: PageProps<"/item/[shortId]">) {
           </span>
           <div>
             <h1 className="font-display text-h2 font-bold text-ink">{title}</h1>
-            <BlockTag name={block.name} size="sm" />
+            <BlockTag name={place} size="sm" />
           </div>
         </div>
         <p className="mt-6 text-h3 text-ink">{closedText[state]}</p>
@@ -162,9 +166,9 @@ async function ItemBody({ params }: PageProps<"/item/[shortId]">) {
     );
   }
 
-  const shareUrl = whatsappShareUrl(shareTitle(category, block), `${await siteUrl()}/item/${post.short_id}`);
+  const shareUrl = whatsappShareUrl(shareTitle(title, { name: place }), `${await siteUrl()}/item/${post.short_id}`);
   const photo = !isIdCard && post.photo_path ? photoUrl(post.photo_path) : null;
-  const alt = `${category.name} found in ${block.name}`;
+  const alt = `${title} found in ${place}`;
 
   return (
     <article data-wide className="pb-10 lg:px-8 lg:pt-6">
@@ -191,21 +195,18 @@ async function ItemBody({ params }: PageProps<"/item/[shortId]">) {
                 sizes="(max-width: 1024px) 100vw, 560px"
                 priority
               >
-                <BlockTag name={block.name} size="lg" className="absolute bottom-4 left-0" />
+                <BlockTag name={place} size="lg" className="absolute bottom-4 left-0 max-w-[85%]" />
               </PostPhoto>
             )}
           </div>
 
           <div className="px-side pt-5 lg:px-0 lg:pt-0">
-            {isIdCard && <BlockTag name={block.name} className="mb-3" />}
+            {isIdCard && <BlockTag name={place} className="mb-3 max-w-full" />}
             <h1 className="font-display text-h1 font-bold text-ink lg:text-[40px] lg:leading-[44px]">{title}</h1>
             <ul className="mt-3 flex flex-wrap gap-2 text-small text-ink">
               <li className="inline-flex min-h-8 items-center gap-1.5 rounded-pill border border-line bg-white px-3">
                 <MapPin className="size-4 shrink-0 text-teal" strokeWidth={1.75} aria-hidden="true" />
-                <span>
-                  {block.name}
-                  {post.room_spot ? `, ${post.room_spot}` : ""}
-                </span>
+                <span>{whereFound}</span>
               </li>
               <li className="inline-flex min-h-8 items-center gap-1.5 rounded-pill border border-line bg-white px-3">
                 <Clock className="size-4 shrink-0 text-teal" strokeWidth={1.75} aria-hidden="true" />
@@ -244,8 +245,7 @@ async function ItemBody({ params }: PageProps<"/item/[shortId]">) {
               )}
               {post.status === "left_in_place" && (
                 <p className="mt-3 text-ink">
-                  Left where found: {block.name}
-                  {post.room_spot ? `, ${post.room_spot}` : ""}. It may have moved.
+                  Left where found: {whereFound}. It may have moved.
                 </p>
               )}
               {post.status === "with_finder" && (

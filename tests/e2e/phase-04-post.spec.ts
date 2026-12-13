@@ -65,7 +65,7 @@ async function postedSeconds(page: Page) {
 async function newestPostBy(userId: string) {
   const { data, error } = await admin
     .from('found_posts')
-    .select('id, short_id, block_id, category_id, status, desk_id, hidden_question, id_initial, seconds_to_post, photo_path, thumb_path, photo_is_private, room_spot')
+    .select('id, short_id, block_id, category_id, status, desk_id, hidden_question, id_initial, seconds_to_post, photo_path, thumb_path, photo_is_private, room_spot, item_name')
     .eq('finder_id', userId)
     .order('created_at', { ascending: false })
     .limit(1)
@@ -154,6 +154,7 @@ test('a signed-in returning finder posts a water bottle in under a minute', asyn
   await page.getByRole('link', { name: 'I found something' }).click()
   await expect(page).toHaveURL(/\/found\/new$/)
   await takePhoto(page)
+  await page.getByLabel('Block number or place').fill('34')
   await page.getByRole('radio', { name: 'Block 34', exact: true }).check()
   await page.getByRole('radio', { name: 'Water bottle', exact: true }).check()
   await page.getByRole('radio', { name: 'I have it', exact: true }).check()
@@ -308,7 +309,31 @@ test('edge cases: unknown block slug, block without a desk', async ({ page }) =>
   await expect(page.getByRole('radiogroup', { name: 'Block' }).getByRole('radio', { checked: true })).toHaveCount(0)
   await expect(page.locator('main').getByRole('alert')).toHaveCount(0)
   // Hostel BH-1 has no listed desk and no neighbours: "Left at a desk" is hidden.
+  await page.getByLabel('Block number or place').fill('bh')
   await page.getByRole('radio', { name: 'Hostel BH-1', exact: true }).check()
   await expect(page.getByRole('radio', { name: /^Left at / })).toHaveCount(0)
   await expect(page.getByRole('radio', { name: 'Left it where I found it', exact: true })).toBeVisible()
+})
+
+test('free words: Somewhere else with a typed spot, and the item in the finder\'s words', async ({ page }) => {
+  test.slow()
+  const user = await signInReturning(page, 'free-words', 'Kabir')
+  await page.goto('/found/new')
+  await takePhoto(page)
+  // A place that isn't a block goes to "Somewhere else", with what was typed as the spot.
+  await page.getByLabel('Block number or place').fill('Bench by the main gate')
+  await page.getByRole('radio', { name: 'Somewhere else', exact: true }).check()
+  await expect(page.getByLabel('Where exactly?')).toHaveValue('Bench by the main gate')
+  // The words pick the category until a chip is tapped.
+  await page.getByLabel('What is it?').fill('Steel tiffin box')
+  await expect(page.getByRole('radio', { name: 'Something else', exact: true })).toBeChecked()
+  await page.getByRole('radio', { name: 'Left it where I found it', exact: true }).check()
+  await page.getByRole('button', { name: 'Post', exact: true }).click()
+  await postedSeconds(page)
+
+  const row = await newestPostBy(user.id)
+  expect(row).toMatchObject({ room_spot: 'Bench by the main gate', item_name: 'Steel tiffin box' })
+  await page.goto(`/item/${row.short_id}`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Steel tiffin box' })).toBeVisible(FIRST_COMPILE)
+  await expect(page.getByText('Left where found: Bench by the main gate. It may have moved.')).toBeVisible()
 })

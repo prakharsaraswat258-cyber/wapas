@@ -30,8 +30,19 @@ export function pageState(post: PostLike, now: Date): PageState {
   return "closed";
 }
 
-export function shareTitle(category: Named, block: Named): string {
-  return `${category.name} found in ${block.name}`;
+/** The item's name on cards and pages: the finder's words, else the category. */
+export function itemTitle(post: { item_name?: string | null }, category: { slug: string; name: string }): string {
+  if (category.slug === ID_CARD_SLUG) return "ID card";
+  return post.item_name?.trim() || category.name;
+}
+
+/** Where it was found, for tags and titles: the typed spot when it was "Somewhere else". */
+export function placeName(post: { room_spot: string | null }, block: { slug: string; name: string }): string {
+  return block.slug === "somewhere-else" && post.room_spot?.trim() ? post.room_spot.trim() : block.name;
+}
+
+export function shareTitle(title: string, block: Named): string {
+  return `${title} found in ${block.name}`;
 }
 
 /** "Found 2 hours ago" within a day, otherwise "Found on 3 Nov". */

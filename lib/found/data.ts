@@ -34,10 +34,12 @@ export type PublicPost = {
   feed_until: string | null;
   /** C4b: claims timed out because the finder didn't answer for a week. */
   finder_unresponsive: boolean;
+  /** The finder's own words for it ("Steel water bottle"); null on older posts. Not in lost-report search results. */
+  item_name?: string | null;
 };
 
 const POST_COLUMNS =
-  "short_id, category_id, block_id, room_spot, found_at, created_at, status, desk_id, id_initial, closes_at, photo_path, thumb_path, feed_until, finder_unresponsive";
+  "short_id, category_id, block_id, room_spot, found_at, created_at, status, desk_id, id_initial, closes_at, photo_path, thumb_path, feed_until, finder_unresponsive, item_name";
 
 export const PHOTO_BUCKET = "found-photos";
 

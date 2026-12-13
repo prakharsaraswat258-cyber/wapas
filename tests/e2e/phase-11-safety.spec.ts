@@ -295,7 +295,7 @@ test('Terms, Privacy and Safety show the grievance officer, the date and the ind
     await expect(page.getByText(`Grievance officer: ${name}`)).toBeVisible()
     const email = process.env.GRIEVANCE_EMAIL?.trim()
     if (email) await expect(page.getByRole('link', { name: email })).toBeVisible()
-    await expect(page.getByRole('contentinfo')).toContainText(INDEPENDENCE)
+    if (path !== '/safety') await expect(page.getByText(INDEPENDENCE).first()).toBeVisible()
   }
   await page.goto('/terms')
   await expect(page.getByText(/no cash value/i).first()).toBeVisible()

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('home shows the wordmark, the four bottom-bar items and the footer line', async ({ page }) => {
+test('home shows the wordmark and the four bottom-bar items, and no footer', async ({ page }) => {
   await page.goto('/')
 
   await expect(page.getByRole('banner').getByText('wapas', { exact: true })).toBeVisible()
@@ -12,11 +12,8 @@ test('home shows the wordmark, the four bottom-bar items and the footer line', a
     await expect(bar.getByRole('link', { name, exact: true })).toBeVisible()
   }
 
-  await expect(
-    page.getByText(
-      'Made by an LPU student. Not affiliated with or endorsed by Lovely Professional University.'
-    )
-  ).toBeVisible()
+  // The pages about Wapas live at the end of Me, not in a footer on every page.
+  await expect(page.getByRole('contentinfo')).toHaveCount(0)
 
   // Nothing scrolls sideways at phone width.
   const overflow = await page.evaluate(

@@ -364,6 +364,7 @@ export type Database = {
           hidden_question: string | null
           id: string
           id_initial: string | null
+          item_name: string | null
           is_sample: boolean
           last_nudged_at: string | null
           nudged_day30_at: string | null
@@ -392,6 +393,7 @@ export type Database = {
           hidden_question?: string | null
           id?: string
           id_initial?: string | null
+          item_name?: string | null
           is_sample?: boolean
           last_nudged_at?: string | null
           nudged_day30_at?: string | null
@@ -420,6 +422,7 @@ export type Database = {
           hidden_question?: string | null
           id?: string
           id_initial?: string | null
+          item_name?: string | null
           is_sample?: boolean
           last_nudged_at?: string | null
           nudged_day30_at?: string | null
@@ -985,6 +988,7 @@ export type Database = {
           finder_unresponsive: boolean | null
           found_at: string | null
           id_initial: string | null
+          item_name: string | null
           photo_path: string | null
           room_spot: string | null
           short_id: string | null
@@ -1031,6 +1035,7 @@ export type Database = {
           p_hidden_question: string
           p_id: string
           p_id_initial: string
+          p_item_name?: string
           p_room_spot: string
           p_seconds_to_post: number
           p_status: string

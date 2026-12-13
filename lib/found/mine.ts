@@ -24,10 +24,11 @@ export type MyPost = {
   seconds_to_post: number | null;
   feed_until: string | null;
   finder_unresponsive: boolean;
+  item_name: string | null;
 };
 
 const MY_COLUMNS =
-  "id, short_id, status, room_spot, created_at, closes_at, thumb_path, photo_path, photo_is_private, id_initial, hidden_question, desk_id, block_id, category_id, seconds_to_post, feed_until, finder_unresponsive";
+  "id, short_id, status, room_spot, created_at, closes_at, thumb_path, photo_path, photo_is_private, id_initial, hidden_question, desk_id, block_id, category_id, seconds_to_post, feed_until, finder_unresponsive, item_name";
 
 export async function getMyPosts(userId: string): Promise<MyPost[]> {
   const supabase = await createClient();

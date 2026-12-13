@@ -26,6 +26,7 @@ export type PublishInput = {
   categoryId: string;
   blockId: string;
   roomSpot: string;
+  itemName: string;
   status: Handover;
   deskId: string | null;
   question: string;
@@ -76,6 +77,7 @@ export async function publishFoundPost(input: PublishInput): Promise<PublishResu
     p_answer: asText(input.answer),
     p_id_initial: asText(input.idInitial),
     p_seconds_to_post: input.secondsToPost,
+    p_item_name: asText(input.itemName),
   });
 
   let shortId = data?.[0]?.post_short_id ?? null;

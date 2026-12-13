@@ -2,6 +2,8 @@
 // the form, the server action and the tests share one answer. The database
 // function create_found_post checks the same things again.
 
+import { ITEM_NAME_MAX } from "./item-name";
+import { isSomewhereElse } from "./places";
 import { ID_CARD_SLUG } from "./present";
 
 export const HANDOVER_STATUSES = ["with_finder", "at_desk", "left_in_place"] as const;
@@ -21,11 +23,16 @@ export type PostFields = {
   answer: string;
   idInitial: string;
   roomSpot: string;
+  /** The chosen place's slug: "Somewhere else" needs the spot typed. */
+  blockSlug?: string | null;
+  /** "What is it?" in the finder's words (optional when a category is tapped). */
+  itemName?: string;
 };
 
 export type Missing =
   | "photo"
   | "block"
+  | "spot"
   | "category"
   | "status"
   | "desk"
@@ -61,6 +68,7 @@ export function missingForPost(fields: PostFields): Missing[] {
   const missing: Missing[] = [];
   if (!fields.hasPhoto) missing.push("photo");
   if (!fields.blockId) missing.push("block");
+  else if (isSomewhereElse(fields.blockSlug) && !fields.roomSpot.trim()) missing.push("spot");
   if (!fields.categorySlug) missing.push("category");
   if (!fields.status) missing.push("status");
   if (fields.status === "at_desk" && !fields.deskId) missing.push("desk");
@@ -72,6 +80,7 @@ export function missingForPost(fields: PostFields): Missing[] {
   }
   if (
     fields.roomSpot.trim().length > ROOM_SPOT_MAX ||
+    (fields.itemName ?? "").trim().length > ITEM_NAME_MAX ||
     fields.question.trim().length > QUESTION_MAX ||
     fields.answer.trim().length > ANSWER_MAX
   ) {
@@ -86,7 +95,8 @@ export function canPost(fields: PostFields): boolean {
 
 const missingWords: Record<Missing, string> = {
   photo: "a photo",
-  block: "the block",
+  block: "where you found it",
+  spot: "where exactly",
   category: "what it is",
   status: "what you did with it",
   desk: "the desk",
@@ -96,7 +106,7 @@ const missingWords: Record<Missing, string> = {
   too_long: "shorter text",
 };
 
-/** "Still needed: the block and what it is." */
+/** "Still needed: where you found it and what it is." */
 export function missingHint(missing: Missing[]): string {
   if (missing.length === 0) return "";
   const words = missing.map((m) => missingWords[m]);
