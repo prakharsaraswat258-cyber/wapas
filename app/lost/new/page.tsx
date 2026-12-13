@@ -19,10 +19,11 @@ function one(value: string | string[] | undefined): string | undefined {
   return typeof value === "string" ? value.split(",")[0] : undefined;
 }
 
-function lostHref(params: { category?: string; near?: string }) {
+function lostHref(params: { category?: string; near?: string; report?: boolean }) {
   const query = new URLSearchParams();
   if (params.category) query.set("category", params.category);
   if (params.near) query.set("near", params.near);
+  if (params.report) query.set("report", "1");
   const text = query.toString();
   return text ? `/lost/new?${text}` : "/lost/new";
 }
@@ -73,6 +74,8 @@ export default async function Page({ searchParams }: PageProps<"/lost/new">) {
   }));
   const desk = place ? nearestDesk(place, blocks, desks) : null;
   const filtered = Boolean(category || place);
+  // "Report what you lost" links open the report form straight away.
+  const report = one(params.report) === "1";
 
   const row = (post: PublicPost) => (
     <li key={post.short_id}>
@@ -89,7 +92,32 @@ export default async function Page({ searchParams }: PageProps<"/lost/new">) {
   return (
     <section className="px-side pt-6 pb-12">
       <h1 className="font-display text-h1 font-bold text-ink">Lost something?</h1>
-      <p className="mt-1 text-stone">Here&apos;s everything handed in on campus. Tap what you lost.</p>
+      <p className="mt-1 text-stone">Report it, or check what&apos;s been handed in below.</p>
+
+      <div className="mt-5">
+        <LostAlert
+          key={`${category?.id}-${place?.id}-${report}`}
+          categories={categories.map((c) => ({ id: c.id, slug: c.slug, name: c.name }))}
+          places={places.map((b) => ({ id: b.id, slug: b.slug, name: b.name }))}
+          categoryId={category?.id ?? null}
+          blockId={place?.id ?? null}
+          startOpen={report || (filtered && main.length + alsoCheck.length === 0)}
+        >
+          {desk ? (
+            <p>
+              You can also ask at <strong>{desk.name}</strong>, {desk.hours}.
+            </p>
+          ) : (
+            <p>
+              You can also ask at a{" "}
+              <Link href="/desks" className="font-bold text-teal underline">
+                lost and found desk
+              </Link>
+              .
+            </p>
+          )}
+        </LostAlert>
+      </div>
 
       <div className="mt-5 flex flex-col gap-3">
         <ChipRow label="Filter by item" chips={categoryChips} />
@@ -132,31 +160,17 @@ export default async function Page({ searchParams }: PageProps<"/lost/new">) {
         </>
       )}
 
-      <div className="mt-8">
-        <LostAlert
-          key={`${category?.id}-${place?.id}`}
-          categories={categories.map((c) => ({ id: c.id, slug: c.slug, name: c.name }))}
-          places={places.map((b) => ({ id: b.id, slug: b.slug, name: b.name }))}
-          categoryId={category?.id ?? null}
-          blockId={place?.id ?? null}
-          hasResults={main.length + alsoCheck.length > 0}
-          startOpen={filtered && main.length + alsoCheck.length === 0}
-        >
-          {desk ? (
-            <p>
-              You can also ask at <strong>{desk.name}</strong>, {desk.hours}.
-            </p>
-          ) : (
-            <p>
-              You can also ask at a{" "}
-              <Link href="/desks" className="font-bold text-teal underline">
-                lost and found desk
-              </Link>
-              .
-            </p>
-          )}
-        </LostAlert>
-      </div>
+      {(main.length > 0 || alsoCheck.length > 0) && (
+        <p className="mt-8 text-center text-ink">
+          Not here?{" "}
+          <Link
+            href={`${lostHref({ category: category?.slug, near: place?.slug, report: true })}#alert`}
+            className="font-bold text-teal underline"
+          >
+            Report what you lost
+          </Link>
+        </p>
+      )}
     </section>
   );
 }

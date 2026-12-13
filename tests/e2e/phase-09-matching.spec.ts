@@ -83,8 +83,10 @@ test('a lost report is matched by a post in the next block, and its description 
   await expect(ownerPage).toHaveURL(/category=water-bottle/, FIRST_COMPILE)
   await ownerPage.getByLabel('Filter by place').selectOption({ label: 'Near Block 34' })
   await expect(ownerPage).toHaveURL(/near=block-34/, FIRST_COMPILE)
-  await expect(ownerPage.getByRole('heading', { name: /Not one of these\?|Not here yet\?/ })).toBeVisible(FIRST_COMPILE)
-  await ownerPage.getByRole('button', { name: 'Tell me when it turns up' }).click()
+  // The report card sits at the top; it opens by itself when nothing matches.
+  const report = ownerPage.getByRole('button', { name: 'Report', exact: true })
+  if (await report.isVisible()) await report.click()
+  await expect(ownerPage.getByRole('heading', { name: 'Report what you lost' })).toBeVisible(FIRST_COMPILE)
   // What and where come filled in from the filters; "Today" is the default.
   await expect(ownerPage.getByLabel('What did you lose?')).toHaveValue(/.+/)
   await expect(ownerPage.getByRole('radio', { name: 'Today', exact: true })).toBeChecked()

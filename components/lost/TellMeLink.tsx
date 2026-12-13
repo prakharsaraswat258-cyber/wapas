@@ -3,7 +3,7 @@ import { BellRing } from "lucide-react";
 
 /** Empty states: open O-1 with the block (and category) already picked. */
 export function TellMeLink({ blockSlug, categorySlug }: { blockSlug: string; categorySlug?: string }) {
-  const params = new URLSearchParams({ near: blockSlug });
+  const params = new URLSearchParams({ near: blockSlug, report: "1" });
   if (categorySlug) params.set("category", categorySlug);
   return (
     <Link

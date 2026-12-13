@@ -77,7 +77,6 @@ export function LostAlert({
   places,
   categoryId,
   blockId,
-  hasResults,
   startOpen = false,
   children,
 }: {
@@ -88,7 +87,6 @@ export function LostAlert({
   places: Named[];
   categoryId: string | null;
   blockId: string | null;
-  hasResults: boolean;
   /** Desk hints, rendered on the server. */
   children?: React.ReactNode;
 }) {
@@ -190,20 +188,30 @@ export function LostAlert({
     );
   }
 
+  if (step === "idle") {
+    return (
+      <div id="alert" className="flex scroll-mt-20 items-center gap-3 rounded-card bg-teal p-4 text-white">
+        <BellRing className="size-6 shrink-0 text-lime" strokeWidth={1.75} aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <h2 className="font-bold">Report what you lost</h2>
+          <p className="text-small text-white/85">We&apos;ll tell you the moment someone posts it.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setStep("form")}
+          className="inline-flex min-h-11 shrink-0 items-center btn-lime rounded-pill bg-lime px-4 font-bold text-ink"
+        >
+          Report
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div id="alert" className="scroll-mt-20 rounded-card border-[1.5px] border-ink bg-white p-5">
-      <h2 className="font-display text-h2 font-bold text-ink">{hasResults ? "Not one of these?" : "Not here yet?"}</h2>
-      <p className="mt-1 text-ink">
-        Finders keep posting. We&apos;ll tell you the moment one like it is posted near there.
-      </p>
+      <h2 className="font-display text-h2 font-bold text-ink">Report what you lost</h2>
+      <p className="mt-1 text-ink">We&apos;ll tell you the moment someone posts one like it near there.</p>
       {children && <div className="mt-3 text-small text-ink">{children}</div>}
-
-      {step === "idle" && (
-        <button type="button" onClick={() => setStep("form")} className={`${mainButton} mt-5`}>
-          <BellRing className="size-5" strokeWidth={2} aria-hidden="true" />
-          Tell me when it turns up
-        </button>
-      )}
 
       {(step === "form" || step === "saving") && (
         <form
