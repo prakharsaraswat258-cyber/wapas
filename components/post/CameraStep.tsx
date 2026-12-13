@@ -124,7 +124,7 @@ export function CameraStep({
         )}
         {mode === "fallback" && (
           <div className="absolute inset-0 flex flex-col items-stretch justify-center gap-3 p-6">
-            <label className="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-pill bg-lime px-5 font-bold text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-white">
+            <label className="flex min-h-14 cursor-pointer items-center justify-center gap-2 btn-lime rounded-pill bg-lime px-5 font-bold text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-white">
               <Camera className="size-6" strokeWidth={1.75} aria-hidden="true" />
               Take a photo
               <input type="file" accept="image/*" capture="environment" onChange={onFile} className="sr-only" disabled={busy} />
@@ -185,14 +185,14 @@ export function CameraStep({
 
       <div className="mt-2 flex justify-center gap-4">
         {mode === "fallback" && canGoBack && (
-          <button type="button" onClick={onBack} className="min-h-11 px-2 text-small text-teal underline underline-offset-4">
+          <button type="button" onClick={onBack} className="min-h-11 px-2 text-small link">
             Keep last photo
           </button>
         )}
         <button
           type="button"
           onClick={onToggleIdCard}
-          className="min-h-11 px-2 text-small text-teal underline underline-offset-4"
+          className="min-h-11 px-2 text-small link"
         >
           {idCard ? "Not an ID card" : "It's an ID card"}
         </button>

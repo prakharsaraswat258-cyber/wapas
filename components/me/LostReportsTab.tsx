@@ -47,7 +47,7 @@ export function LostReportsTab({
           <p className="mt-1 text-stone">No open reports. Lost something? Look for it first.</p>
           <Link
             href="/lost/new"
-            className="mt-4 inline-flex min-h-11 items-center rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal"
+            className="mt-4 inline-flex min-h-11 items-center btn-secondary"
           >
             Lost something?
           </Link>
@@ -111,7 +111,7 @@ export function LostReportsTab({
                               <NotMineButton reportId={report.id} shortId={post.short_id} />
                               <Link
                                 href={`/item/${post.short_id}/claim`}
-                                className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-lime px-5 text-small font-bold text-ink"
+                                className="inline-flex min-h-11 items-center gap-2 btn-lime rounded-pill bg-lime px-5 text-small font-bold text-ink"
                               >
                                 <Hand className="size-5" strokeWidth={1.75} aria-hidden="true" />
                                 This is mine

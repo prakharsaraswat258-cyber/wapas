@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Eye } from "lucide-react";
 import { lostDaysLabel } from "@/lib/format/time";
 import type { Block, Category } from "@/lib/found/data";
 import type { LookingFor } from "@/lib/lost/data";
@@ -26,18 +27,21 @@ export function LookingForStrip({
   const visible = rows.filter((r) => categoryById.has(r.category_id) && blockById.has(r.block_id));
   if (visible.length === 0) return null;
   return (
-    <aside aria-labelledby="looking-for-heading" className="mt-4 rounded-card border border-line bg-white p-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="looking-for-heading" className="font-display text-h3 font-bold text-ink">
+    <aside aria-labelledby="looking-for-heading" className="mt-4 rounded-card border border-line bg-white p-4 lg:mt-0">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="looking-for-heading" className="flex items-center gap-2 font-display text-h3 font-bold text-ink">
+          <span className="flex size-8 items-center justify-center rounded-pill bg-teal-soft text-teal">
+            <Eye className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          </span>
           Looking for
         </h2>
-        <Link href="/looking-for" className="text-small font-bold text-teal underline underline-offset-4">
+        <Link href="/looking-for" className="link inline-flex min-h-11 items-center text-small font-bold">
           See all
         </Link>
       </div>
-      <ul className="mt-1 flex flex-col gap-0.5 text-small text-ink" data-testid="looking-for">
+      <ul className="mt-2 flex flex-col divide-y divide-line text-small text-ink" data-testid="looking-for">
         {visible.slice(0, 3).map((r) => (
-          <li key={`${r.category_id}-${r.block_id}-${r.lost_from}-${r.lost_to}`}>
+          <li key={`${r.category_id}-${r.block_id}-${r.lost_from}-${r.lost_to}`} className="py-2">
             {lookingForLine(r, categoryById.get(r.category_id)!, blockById.get(r.block_id)!, now)}
           </li>
         ))}

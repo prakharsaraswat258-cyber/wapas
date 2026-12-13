@@ -112,7 +112,7 @@ export default async function Page({ params }: PageProps<"/me/found/[shortId]/st
           <p className="mt-2 text-ink">
             Your post: <strong className="text-teal">{myStatusLine(post.status, desk?.name ?? null)}</strong>
           </p>
-          <Link href={`/me/found/${shortId}`} className="mt-4 inline-flex min-h-11 items-center text-teal underline underline-offset-4">
+          <Link href={`/me/found/${shortId}`} className="mt-4 inline-flex min-h-11 items-center link">
             See your post
           </Link>
         </>

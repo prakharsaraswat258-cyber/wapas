@@ -16,7 +16,7 @@ export function ChatLink({
   return (
     <Link
       href={`/chat/${claimId}`}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 btn-secondary ${className}`}
     >
       <MessageCircle className="size-5" strokeWidth={1.75} aria-hidden="true" />
       Chat with {name}

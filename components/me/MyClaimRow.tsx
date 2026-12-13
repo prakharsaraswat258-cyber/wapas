@@ -27,9 +27,9 @@ export function MyClaimRow({
   return (
     <Link
       href={`/item/${claim.short_id}/claim`}
-      className="flex items-center gap-3 rounded-card border border-line bg-white p-2 pr-3"
+      className="card-link flex items-center gap-3 rounded-card border border-line bg-white p-2 pr-3"
     >
-      <span className="relative flex aspect-[4/3] w-20 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-line text-stone">
+      <span className="relative flex aspect-[4/3] w-20 shrink-0 items-center justify-center overflow-hidden rounded-inner bg-paper-deep text-stone">
         {thumb ? (
           // Pre-sized 480 px thumbnail from our own storage.
           // eslint-disable-next-line @next/next/no-img-element

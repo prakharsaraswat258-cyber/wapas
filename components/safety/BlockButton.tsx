@@ -43,7 +43,7 @@ export function BlockButton({ claimId, name, unblock = false }: { claimId: strin
           type="button"
           disabled={pending}
           onClick={run}
-          className="inline-flex min-h-11 items-center text-small font-bold text-teal underline underline-offset-4"
+          className="inline-flex min-h-11 items-center text-small font-bold link"
         >
           {pending ? "Saving…" : `Unblock ${name}`}
         </button>
@@ -83,7 +83,7 @@ export function BlockButton({ claimId, name, unblock = false }: { claimId: strin
           type="button"
           disabled={pending}
           onClick={() => setConfirming(false)}
-          className="inline-flex min-h-11 items-center px-2 text-small text-teal underline underline-offset-4"
+          className="inline-flex min-h-11 items-center px-2 text-small link"
         >
           Cancel
         </button>

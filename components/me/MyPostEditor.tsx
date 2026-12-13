@@ -9,7 +9,7 @@ const initial: EditState = { message: null, error: null };
 const inputClass =
   "mt-2 min-h-12 w-full rounded-card border-[1.5px] border-line bg-white px-3 text-ink outline-none focus:border-teal";
 const secondary =
-  "inline-flex min-h-11 items-center justify-center rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center btn-secondary disabled:opacity-60";
 
 /** Edit, close or delete one of my open posts (F31). */
 export function MyPostEditor({
@@ -116,7 +116,7 @@ export function MyPostEditor({
             <button type="button" disabled={pending} onClick={() => close("no_longer_have")} className={secondary}>
               No longer have it
             </button>
-            <button type="button" onClick={() => setClosing(false)} className="min-h-11 text-small text-teal underline underline-offset-4">
+            <button type="button" onClick={() => setClosing(false)} className="min-h-11 text-small link">
               Keep it open
             </button>
           </div>
@@ -163,7 +163,7 @@ export function DeletePost({ postId }: { postId: string }) {
           >
             Yes, delete it
           </button>
-          <button type="button" onClick={() => setDeleting(false)} className="min-h-11 text-small text-teal underline underline-offset-4">
+          <button type="button" onClick={() => setDeleting(false)} className="min-h-11 text-small link">
             Cancel
           </button>
         </div>

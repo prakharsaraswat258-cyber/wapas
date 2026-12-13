@@ -5,20 +5,23 @@ import type { ReactNode } from "react";
 // Screen readers hear one short status line, never the shapes.
 
 export function Bone({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`rounded-card bg-line motion-safe:animate-pulse ${className}`} />;
+  return <div aria-hidden="true" className={`rounded-inner bg-paper-deep motion-safe:animate-pulse ${className}`} />;
 }
 
 export function SkeletonRegion({
   label,
   className = "",
+  wide = false,
   children,
 }: {
   label: string;
   className?: string;
+  /** Opt out of the 36rem reading column, for skeletons of wide pages. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div aria-busy="true" className={className}>
+    <div aria-busy="true" className={className} data-wide={wide ? "" : undefined}>
       <span role="status" className="sr-only">
         {label}
       </span>
@@ -27,18 +30,30 @@ export function SkeletonRegion({
   );
 }
 
-/** One feed card: 4:3 photo, title row, status line. */
+/** One feed card: 4:3 photo with the tag's place, title, status pill. */
 export function CardSkeleton() {
   return (
     <div aria-hidden="true" className="overflow-hidden rounded-card border border-line bg-white">
-      <div className="aspect-[4/3] bg-line motion-safe:animate-pulse" />
-      <div className="flex flex-col gap-2 p-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <Bone className="h-7 w-1/2" />
-          <Bone className="h-4 w-12" />
-        </div>
-        <Bone className="h-4 w-3/4" />
+      <div className="relative aspect-[4/3] bg-paper-deep motion-safe:animate-pulse">
+        <div className="absolute top-3 left-0 h-8 w-24 bg-line" />
       </div>
+      <div className="flex flex-col gap-2 p-4">
+        <Bone className="h-7 w-1/2" />
+        <Bone className="h-7 w-3/4 rounded-pill" />
+      </div>
+    </div>
+  );
+}
+
+/** The feed as it lays out: one column on phones, two from 640 px. */
+export function CardGridSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className={i >= 2 ? "hidden sm:block" : undefined}>
+          <CardSkeleton />
+        </div>
+      ))}
     </div>
   );
 }
@@ -56,10 +71,10 @@ export function CardListSkeleton({ count = 2 }: { count?: number }) {
 /** A horizontally scrolling row of filter chips. */
 export function ChipRowSkeleton({ widths = ["w-24", "w-20", "w-16", "w-20", "w-16"] }: { widths?: string[] }) {
   return (
-    <div aria-hidden="true" className="-mx-side overflow-hidden">
-      <div className="flex w-max gap-2 px-side py-1">
+    <div aria-hidden="true" className="-mx-side overflow-hidden lg:mx-0">
+      <div className="flex w-max gap-2 px-side py-1 lg:px-0">
         {widths.map((w, i) => (
-          <div key={i} className={`h-10 rounded-pill border border-line bg-white ${w}`} />
+          <div key={i} className={`h-10 rounded-pill border border-line bg-white motion-safe:animate-pulse ${w}`} />
         ))}
       </div>
     </div>

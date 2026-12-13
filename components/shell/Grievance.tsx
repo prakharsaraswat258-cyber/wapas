@@ -22,7 +22,7 @@ export async function GrievanceOfficer() {
       {email && (
         <p>
           Email:{" "}
-          <a href={`mailto:${email}`} className="break-all font-bold text-teal underline underline-offset-4">
+          <a href={`mailto:${email}`} className="break-all font-bold link">
             {email}
           </a>
         </p>

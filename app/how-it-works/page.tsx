@@ -30,7 +30,7 @@ export default function Page() {
       </TextSection>
       <p className="text-stone">
         Not sure where to take something?{" "}
-        <Link href="/desks" className="text-teal underline underline-offset-4">
+        <Link href="/desks" className="link">
           See the desks, block by block
         </Link>
         .

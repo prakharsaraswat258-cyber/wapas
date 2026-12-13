@@ -60,14 +60,14 @@ export function PostedScreen({
           href={shareUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal"
+          className="flex min-h-11 w-full items-center justify-center gap-2 btn-secondary"
         >
           <Share2 className="size-5" strokeWidth={1.75} aria-hidden="true" />
           Share to WhatsApp
         </a>
         <Link
           href={itemPath}
-          className="flex min-h-13 w-full items-center justify-center rounded-pill bg-lime px-5 font-display text-h3 font-bold text-ink"
+          className="flex min-h-13 w-full items-center justify-center btn-lime rounded-pill bg-lime px-5 font-display text-h3 font-bold text-ink"
         >
           Done
         </Link>

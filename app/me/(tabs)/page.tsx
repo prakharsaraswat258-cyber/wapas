@@ -58,12 +58,12 @@ export default async function Page({ searchParams }: PageProps<"/me">) {
   const now = new Date();
 
   return (
-    <section className="px-side pt-8 pb-12">
+    <section className="px-side pt-8 pb-12 lg:pt-12">
       <div className="flex items-start justify-between gap-3">
         <h1 className="font-display text-h1 font-bold text-ink">Hi, {account.profile!.first_name}</h1>
         <Link
           href="/me/settings"
-          className="-mr-2 flex min-h-11 items-center gap-1.5 rounded-pill px-2 font-bold text-teal"
+          className="-mr-2 flex min-h-11 items-center gap-1.5 rounded-pill px-3 font-bold text-teal transition-colors hover:bg-teal-soft"
         >
           <Settings className="size-5" strokeWidth={1.75} aria-hidden="true" />
           Settings
@@ -76,7 +76,7 @@ export default async function Page({ searchParams }: PageProps<"/me">) {
             href={t.href}
             aria-current={tab === t.id ? "page" : undefined}
             className={`flex min-h-11 flex-auto items-center justify-center rounded-pill px-3 text-small font-bold whitespace-nowrap ${
-              tab === t.id ? "bg-teal text-white" : "text-teal"
+              tab === t.id ? "bg-teal text-white" : "text-teal transition-colors hover:bg-teal-soft"
             }`}
           >
             {t.label}
@@ -101,7 +101,7 @@ export default async function Page({ searchParams }: PageProps<"/me">) {
           {claims.length === 0 ? (
             <>
               <p className="mt-1 text-stone">No claims yet. Lost something? See what&apos;s been found.</p>
-              <Link href="/" className="mt-4 inline-flex min-h-11 items-center rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal">
+              <Link href="/" className="mt-4 inline-flex min-h-11 items-center btn-secondary">
                 See found items
               </Link>
             </>

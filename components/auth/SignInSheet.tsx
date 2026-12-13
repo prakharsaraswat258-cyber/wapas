@@ -228,7 +228,7 @@ export function SignInSheet({
               type="button"
               onClick={continueWithGoogle}
               disabled={busy}
-              className="mt-5 flex min-h-12 w-full items-center justify-center gap-3 rounded-pill bg-lime px-5 font-bold text-ink disabled:opacity-60"
+              className="mt-5 flex min-h-12 w-full items-center justify-center gap-3 btn-lime rounded-pill bg-lime px-5 font-bold text-ink disabled:opacity-60"
             >
               <span className="flex size-7 items-center justify-center rounded-pill bg-white">
                 <GoogleMark className="size-4" />
@@ -271,7 +271,7 @@ export function SignInSheet({
             <button
               type="submit"
               disabled={busy}
-              className="mt-5 flex min-h-12 w-full items-center justify-center rounded-pill bg-lime px-5 font-bold text-ink disabled:opacity-60"
+              className="mt-5 flex min-h-12 w-full items-center justify-center btn-lime rounded-pill bg-lime px-5 font-bold text-ink disabled:opacity-60"
             >
               {busy ? "Sending…" : "Send code"}
             </button>
@@ -295,7 +295,7 @@ export function SignInSheet({
           >
             <p className="mt-1 text-stone">
               We sent a code to <span className="font-bold break-all text-ink">{email}</span>.{" "}
-              <button type="button" onClick={() => go("email")} className="font-bold text-teal underline underline-offset-4">
+              <button type="button" onClick={() => go("email")} className="font-bold link">
                 Change email
               </button>
             </p>
@@ -306,7 +306,7 @@ export function SignInSheet({
             <button
               type="submit"
               disabled={busy || code.length !== CODE_LENGTH}
-              className="mt-5 flex min-h-12 w-full items-center justify-center rounded-pill bg-lime px-5 font-bold text-ink disabled:opacity-60"
+              className="mt-5 flex min-h-12 w-full items-center justify-center btn-lime rounded-pill bg-lime px-5 font-bold text-ink disabled:opacity-60"
             >
               {busy ? "Checking…" : "Sign in"}
             </button>
@@ -354,7 +354,7 @@ export function SignInSheet({
             <button
               type="submit"
               disabled={busy}
-              className="mt-5 flex min-h-12 w-full items-center justify-center rounded-pill bg-lime px-5 font-bold text-ink disabled:opacity-60"
+              className="mt-5 flex min-h-12 w-full items-center justify-center btn-lime rounded-pill bg-lime px-5 font-bold text-ink disabled:opacity-60"
             >
               {busy ? "Saving…" : "Done"}
             </button>

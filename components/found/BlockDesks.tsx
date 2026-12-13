@@ -15,7 +15,7 @@ export function BlockDesks({ block, blocks, desks }: { block: Block; blocks: Blo
       {answer.kind === "nearest" && (
         <p className="text-stone">
           No listed desk here yet. The nearest listed desk is in{" "}
-          <Link href={`/desks/${answer.block.slug}`} className="text-teal underline underline-offset-4">
+          <Link href={`/desks/${answer.block.slug}`} className="link">
             {answer.block.name}
           </Link>
           :

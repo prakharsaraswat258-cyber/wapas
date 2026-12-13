@@ -150,7 +150,7 @@ export function DetailsStep({
         <button
           type="button"
           onClick={onRetake}
-          className="inline-flex min-h-11 items-center gap-2 rounded-pill border-[1.5px] border-teal bg-white px-4 font-bold text-teal"
+          className="inline-flex min-h-11 items-center gap-2 rounded-pill border-[1.5px] border-teal bg-white px-4 transition hover:bg-teal-soft active:scale-[0.98] font-bold text-teal"
         >
           <Camera className="size-5" strokeWidth={1.75} aria-hidden="true" />
           Retake
@@ -162,7 +162,7 @@ export function DetailsStep({
           <EyeOff className="mt-0.5 size-5 shrink-0 text-teal" strokeWidth={1.75} aria-hidden="true" />
           <p>
             <strong>Cover the name, photo and number first.</strong> Only the owner will see this photo. If they show,{" "}
-            <button type="button" onClick={onRetake} className="font-bold text-teal underline underline-offset-4">
+            <button type="button" onClick={onRetake} className="font-bold link">
               retake it
             </button>
             .
@@ -349,7 +349,7 @@ export function DetailsStep({
           type="button"
           onClick={onPost}
           disabled={missing.length > 0 || busy}
-          className="flex min-h-13 w-full items-center justify-center gap-2 rounded-pill bg-lime px-5 font-display text-h3 font-bold text-ink disabled:bg-line disabled:text-stone"
+          className="flex min-h-13 w-full items-center justify-center gap-2 btn-lime rounded-pill bg-lime px-5 font-display text-h3 font-bold text-ink disabled:bg-line disabled:text-stone"
         >
           {busy && <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" strokeWidth={2} aria-hidden="true" />}
           {busy ? "Posting…" : phase === "offline" || phase === "error" ? "Try again" : "Post"}

@@ -57,7 +57,7 @@ export function PointsTab({ data, blocks, categories }: { data: MyPoints; blocks
 
       <div className="mt-6 rounded-card border border-line bg-white p-4">
         <ReturnersToggle on={data.onReturnersList} />
-        <Link href="/returners" className="mt-1 inline-flex min-h-11 items-center text-small text-teal underline underline-offset-4">
+        <Link href="/returners" className="mt-1 inline-flex min-h-11 items-center text-small link">
           See this month&apos;s Returners
         </Link>
       </div>

@@ -46,7 +46,7 @@ export function AlertsPrompt({ line }: { line: string }) {
         type="button"
         onClick={() => void enable()}
         disabled={busy}
-        className="mt-3 flex min-h-11 w-full items-center justify-center rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal disabled:opacity-60"
+        className="mt-3 flex min-h-11 w-full items-center justify-center btn-secondary disabled:opacity-60"
       >
         {busy ? "Turning on…" : "Turn on alerts"}
       </button>

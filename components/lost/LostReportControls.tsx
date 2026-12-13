@@ -5,9 +5,9 @@ import { useState, useTransition } from "react";
 import { closeLostReport, dismissMatch, extendLostReport, updateLostReport, type LostActionResult } from "@/app/lost/actions";
 import { MAX_LOST_BLOCKS, LOST_DESCRIPTION_MAX, toggleBlock } from "@/lib/lost/rules";
 
-const quiet = "inline-flex min-h-11 items-center text-small font-bold text-teal underline underline-offset-4";
+const quiet = "inline-flex min-h-11 items-center text-small font-bold link";
 const secondary =
-  "inline-flex min-h-11 items-center justify-center rounded-pill border-[1.5px] border-teal bg-white px-4 text-small font-bold text-teal disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center rounded-pill border-[1.5px] border-teal bg-white px-4 transition hover:bg-teal-soft active:scale-[0.98] text-small font-bold text-teal disabled:opacity-60";
 const primary =
   "inline-flex min-h-11 items-center justify-center rounded-pill bg-teal px-5 text-small font-bold text-white disabled:opacity-60";
 const field =

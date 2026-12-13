@@ -85,7 +85,7 @@ async function BlockBody({ params }: PageProps<"/desks/[blockSlug]">) {
         </div>
       )}
 
-      <Link href="/desks" className="mt-8 inline-flex min-h-11 items-center text-teal underline underline-offset-4">
+      <Link href="/desks" className="mt-8 inline-flex min-h-11 items-center link">
         All desks
       </Link>
     </section>

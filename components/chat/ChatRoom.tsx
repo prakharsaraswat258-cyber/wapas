@@ -258,7 +258,7 @@ export function ChatRoom({
           <p className="flex-1 py-0.5 text-small text-ink">
             Meet in a public place on campus in daytime, or use a listed desk. You don&apos;t need to share your phone
             number.{" "}
-            <Link href="/safety" className="font-bold text-teal underline underline-offset-4">
+            <Link href="/safety" className="font-bold link">
               Safety tips
             </Link>
           </p>

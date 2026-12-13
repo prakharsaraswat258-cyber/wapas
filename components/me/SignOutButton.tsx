@@ -29,7 +29,7 @@ export function SignOutButton() {
       type="button"
       onClick={() => void leave()}
       disabled={busy}
-      className="inline-flex min-h-11 items-center rounded-pill border-[1.5px] border-teal bg-white px-5 font-bold text-teal disabled:opacity-60"
+      className="inline-flex min-h-11 items-center btn-secondary disabled:opacity-60"
     >
       {busy ? "Signing out…" : "Sign out"}
     </button>
